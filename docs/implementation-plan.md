@@ -30,6 +30,8 @@ and real-data visual verification. Saved daily/monthly history is not yet includ
 Local Debug/Release validation passes: 24 core, 3 live provider, 17 UI and 7 native
 Windows Qt Test cases plus an independent headless Statistics startup/exit check.
 The versioned 0.1.1 folder leaves the user's running 0.1.0 installation untouched.
+Hosted Windows/MSVC and Ubuntu Debug/Release checks pass at fbc5e16; the Windows
+and Linux candidate workflow also passes, including packaged Linux headless startup.
 
 | Phase | Status | Tasks / files | Coverage and acceptance | Dependencies / limitations |
 |---|---|---|---|---|

@@ -44,6 +44,15 @@ captures now allow 20 seconds and report child initialization/capture/shutdown
 milestones on failure; all assertions remain enabled. The total suite deadline
 covers three such launches. This does not establish a specific root cause.
 
+Commit fbc5e16 passed all four hosted Windows/MSVC and Ubuntu Debug/Release jobs:
+https://github.com/sadiq-nayeem/net-meter/actions/runs/43629251201
+The updated non-publishing candidate workflow also passed both platforms:
+https://github.com/sadiq-nayeem/net-meter/actions/runs/43629385756
+The Linux job includes packaged AppImage headless startup; compositor behavior
+remains unvalidated. Local final light/dark Statistics captures use real Wi-Fi
+samples and exit normally with only the bundled Qt runtime on PATH. Both Windows
+ZIP/NSIS SHA256 files match; the ZIP executable matches the tested Release build.
+
 This update provides in-memory session statistics and CSV. Persistent daily/monthly
 history remains planned. The 0.1.0 resource measurements below have not been
 repeated for the expanded 0.1.1 window and must not be treated as new measurements.

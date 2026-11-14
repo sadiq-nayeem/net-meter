@@ -24,17 +24,15 @@ launch NetMeter again to restore interactive input. Statistics remains interacti
 Enable **Always on top** as well when you want the meter to stay above other apps.
 Other platform backends show click-through as unavailable.
 
-The runnable Windows candidate is `dist/NetMeter/bin/netmeter.exe`; ZIP and NSIS
-installer candidates are in `dist/`. They include the Qt runtime. Publication is
-still gated by the remaining validation and dependency audit.
-
-For the 0.1.1 update, the side-by-side Windows folder is
-`dist/NetMeter-0.1.1/bin/netmeter.exe`. Exit a running older version before launching
+The runnable Windows 0.1.1 candidate is
+`dist/NetMeter-0.1.1/bin/netmeter.exe`; ZIP and NSIS installer candidates are in
+`dist/`. They include the Qt runtime. Publication is still gated by the remaining
+validation and dependency audit. The older `dist/NetMeter` folder is preserved. Exit a running older version before launching
 the new build; single-instance activation otherwise shows the existing process.
 
 Linux x86-64 AppImage and Windows packages are also available as private
-[candidate workflow artifacts](https://github.com/sadiq-nayeem/net-meter/actions/runs/43609472484).
-The local Linux candidate is `dist/linux/NetMeter-x86_64.AppImage`, with a SHA256
+[candidate workflow artifacts](https://github.com/sadiq-nayeem/net-meter/actions/runs/43629385756).
+The local Linux candidate is `dist/linux/0.1.1/NetMeter-x86_64.AppImage`, with a SHA256
 file alongside it. Generated packages and local tools are excluded from Git.
 After copying the AppImage to Linux, run `chmod +x NetMeter-x86_64.AppImage` and
 `./NetMeter-x86_64.AppImage`. Ubuntu builds/tests and packaged headless startup
