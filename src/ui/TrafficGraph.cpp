@@ -6,10 +6,16 @@
 #include <cmath>
 
 namespace netmeter {
-TrafficGraph::TrafficGraph(QWidget* parent) : QWidget(parent) {
+TrafficGraph::TrafficGraph(QWidget* parent, std::chrono::seconds retention, std::size_t capacity)
+    : QWidget(parent), buffer_(retention, capacity), retentionSeconds_(static_cast<int>(retention.count())) {
     setMinimumHeight(70);
     setAttribute(Qt::WA_TransparentForMouseEvents);
     setAccessibleName("60-second traffic graph");
+}
+void TrafficGraph::setTimeWindow(int seconds) {
+    windowSeconds_ = std::clamp(seconds, 1, std::max(1, retentionSeconds_));
+    setAccessibleName(QString("%1-second traffic graph").arg(windowSeconds_));
+    update();
 }
 void TrafficGraph::append(const TrafficSample& sample) {
     buffer_.append(sample);
@@ -46,8 +52,9 @@ void TrafficGraph::paintEvent(QPaintEvent*) {
     }
     double maximum = 1024;
     bool hasValid = false;
+    const auto end = buffer_.samples().empty() ? Clock::now() : buffer_.samples().back().timestamp;
     for (const auto& sample : buffer_.samples()) {
-        if (sample.valid()) {
+        if (sample.valid() && end - sample.timestamp <= std::chrono::seconds(windowSeconds_)) {
             hasValid = true;
             maximum = std::max({maximum, sample.downloadBps, sample.uploadBps});
         }
@@ -58,7 +65,9 @@ void TrafficGraph::paintEvent(QPaintEvent*) {
     captionFont.setPointSizeF(std::max(7.0, captionFont.pointSizeF() - 1));
     painter.setFont(captionFont);
     painter.drawText(QRectF(0, 0, width(), 17), Qt::AlignRight | Qt::AlignVCenter, formatRate(scale, bits_));
-    painter.drawText(QRectF(0, height() - 17, width(), 17), Qt::AlignLeft | Qt::AlignVCenter, "60 s");
+    const auto durationText = windowSeconds_ < 60 ? QString("%1 s").arg(windowSeconds_)
+                                               : QString("%1 min").arg(windowSeconds_ / 60);
+    painter.drawText(QRectF(0, height() - 17, width(), 17), Qt::AlignLeft | Qt::AlignVCenter, durationText);
     painter.drawText(QRectF(0, height() - 17, width(), 17), Qt::AlignRight | Qt::AlignVCenter, "now");
     if (!hasValid) {
         const auto text = buffer_.samples().empty() ? QStringLiteral("Waiting for network samples")
@@ -66,7 +75,6 @@ void TrafficGraph::paintEvent(QPaintEvent*) {
         painter.drawText(plot, Qt::AlignCenter, text);
         return;
     }
-    const auto end = buffer_.samples().back().timestamp;
     painter.save();
     painter.setClipRect(plot);
     const auto drawSeries = [&](bool download, const QColor& color) {
@@ -79,7 +87,8 @@ void TrafficGraph::paintEvent(QPaintEvent*) {
                 continue;
             }
             const double age = std::chrono::duration<double>(end - sample.timestamp).count();
-            const double x = plot.right() - age * plot.width() / 60;
+            if (age > windowSeconds_) { connected = false; continue; }
+            const double x = plot.right() - age * plot.width() / windowSeconds_;
             const double value = download ? sample.downloadBps : sample.uploadBps;
             const double y = plot.bottom() - std::clamp(value / scale, 0.0, 1.0) * plot.height();
             if (!connected || sample.timestamp - previous > std::chrono::milliseconds(std::max(2500, intervalMs_ * 3)))

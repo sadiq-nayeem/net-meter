@@ -21,6 +21,7 @@ public:
     void ensureVisibleOnScreen();
     void activateMeter();
     DisplayMode displayMode() const { return settings_.mode; }
+    bool clickThroughActive() const { return windowFlags().testFlag(Qt::WindowTransparentForInput); }
     static QRect visibleGeometry(QRect desired, const QList<QRect>& screens);
 signals:
     void settingsRequested();

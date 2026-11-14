@@ -88,7 +88,7 @@ SettingsDialog::SettingsDialog(const AppSettings& settings, const std::vector<Ne
     };
     addColor("Download color", &downloadColor_);
     addColor("Upload color", &uploadColor_);
-    auto* scaleNote = new QLabel("The graph shows 60 seconds. Values above a fixed ceiling are clipped; numeric readings stay accurate.", appearance);
+    auto* scaleNote = new QLabel("The floating graph shows 60 seconds; Statistics offers longer windows. Values above a fixed ceiling are clipped; numeric readings stay accurate.", appearance);
     scaleNote->setWordWrap(true);
     appearanceForm->addRow(scaleNote);
     tabs->addTab(appearance, "Appearance");
@@ -103,6 +103,12 @@ SettingsDialog::SettingsDialog(const AppSettings& settings, const std::vector<Ne
     };
     topmost_ = checkbox("Always on top", settings.alwaysOnTop);
     locked_ = checkbox("Lock window position", settings.positionLocked);
+    clickThrough_ = checkbox("Click-through meter", settings.clickThrough && trayAvailable && supportsClickThrough());
+    clickThrough_->setObjectName("clickThroughSetting");
+    clickThrough_->setEnabled(trayAvailable && supportsClickThrough());
+    clickThrough_->setToolTip(supportsClickThrough()
+        ? "Requires a system tray. Turn it off from the tray or Statistics, or launch NetMeter again."
+        : "Click-through is currently supported on Windows only.");
     trayOnly_ = checkbox("Tray-only operation (hide taskbar entry)", settings.trayOnly && trayAvailable);
     hideOnClose_ = checkbox("Close button hides to tray", settings.hideOnClose && trayAvailable);
     autostart_ = checkbox("Launch at login", settings.autostart);
@@ -140,6 +146,7 @@ AppSettings SettingsDialog::result() const {
     s.uploadColor = uploadColor_;
     s.alwaysOnTop = topmost_->isEnabled() && topmost_->isChecked();
     s.positionLocked = locked_->isEnabled() && locked_->isChecked();
+    s.clickThrough = clickThrough_->isEnabled() && clickThrough_->isChecked();
     s.trayOnly = trayOnly_->isEnabled() && trayOnly_->isChecked();
     s.hideOnClose = hideOnClose_->isEnabled() && hideOnClose_->isChecked();
     s.autostart = autostart_->isChecked();

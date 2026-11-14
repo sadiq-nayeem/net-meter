@@ -13,9 +13,24 @@ interface selection, binary bytes or decimal bits, session totals/peaks, pause,
 themes/colors/opacity/font scaling, frameless drag/resize, settings, tray/fallback,
 single-instance activation and optional per-user login startup.
 
+Version 0.1.1 adds a normal, resizable Statistics window with Overview, Interfaces
+and Recent Activity pages, measured-time averages and peaks, coverage, a 1/5/15-minute
+live graph and CSV export. Data is kept for the running session; daily/monthly
+persistent history remains planned.
+
+On Windows, enable **Click-through meter** in the tray, Statistics → View, or
+settings. It requires a usable tray. Turn it off from the tray or Statistics, or
+launch NetMeter again to restore interactive input. Statistics remains interactive.
+Enable **Always on top** as well when you want the meter to stay above other apps.
+Other platform backends show click-through as unavailable.
+
 The runnable Windows candidate is `dist/NetMeter/bin/netmeter.exe`; ZIP and NSIS
 installer candidates are in `dist/`. They include the Qt runtime. Publication is
 still gated by the remaining validation and dependency audit.
+
+For the 0.1.1 update, the side-by-side Windows folder is
+`dist/NetMeter-0.1.1/bin/netmeter.exe`. Exit a running older version before launching
+the new build; single-instance activation otherwise shows the existing process.
 
 Linux x86-64 AppImage and Windows packages are also available as private
 [candidate workflow artifacts](https://github.com/sadiq-nayeem/net-meter/actions/runs/43609472484).

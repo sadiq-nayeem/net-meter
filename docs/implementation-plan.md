@@ -20,6 +20,17 @@ remain ignored and are unnecessary when using an existing compatible toolchain.
 
 ## Phases and dependencies
 
+### Requested follow-up: Windows usability (2026-11-15)
+
+Implemented: recoverable click-through, a full Statistics window, accepted-duration
+averages/coverage, bounded per-interface session accounting and recent activity,
+longer live chart windows and CSV. Acceptance: no input trap, independent Statistics
+window, correct pause/reset accounting, bounded memory, tested native Windows flags,
+and real-data visual verification. Saved daily/monthly history is not yet included.
+Local Debug/Release validation passes: 24 core, 3 live provider, 16 UI and 7 native
+Windows Qt Test cases plus an independent headless Statistics startup/exit check.
+The versioned 0.1.1 folder leaves the user's running 0.1.0 installation untouched.
+
 | Phase | Status | Tasks / files | Coverage and acceptance | Dependencies / limitations |
 |---|---|---|---|---|
 | 0 Audit/specification | Complete | AGENTS.md; docs/{requirements,architecture,platform-support,testing}.md; decisions/0001-mvp.md | Boundaries, risks, and acceptance recorded | Empty Windows workspace; no Linux runtime |

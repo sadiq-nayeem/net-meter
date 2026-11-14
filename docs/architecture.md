@@ -25,14 +25,23 @@ If that advances more than steady_clock by over one second, the next reading is 
 gap. This handles suspend on Linux where CLOCK_MONOTONIC excludes sleeping time.
 
 The Qt UI receives one normalized update with adapters, rates, and session state.
-Numeric labels and QPainter graph share this data. History is bounded by 60 seconds
-and a hard 256 sample cap. Paths break on invalid points and excessively spaced
-timestamps. Rendering is triggered by samples and window/exposure events.
-Changing the actual selected adapter clears the graph instead of relabeling old
-traffic as belonging to a new interface. Light mode darkens configured series hues
+Numeric labels and QPainter graphs share this data. The floating graph retains
+60 seconds / 256 samples. The independent Statistics QMainWindow retains up to
+15 minutes / 1802 samples, with 1/5/15-minute views and 120 recent activity records.
+Paths break on invalid points and excessively spaced timestamps. Rendering is
+triggered by samples and window/exposure events.
+Changing the selected adapter clears the floating graph. The Statistics graph
+covers selected interfaces over time and preserves adapter-switch gaps. Light mode darkens configured series hues
 to maintain contrast against its background.
 
 Preferences use versioned QSettings keys. Current session totals are in-memory.
+Accepted interval durations feed measured-time averages, coverage and per-interface
+session totals in the pure C++ SessionTracker. The breakdown retains 128 identities;
+if exceeded, a visible notice and CSV note explain that overall totals remain
+complete. Statistics keeps collecting bounded recent data while hidden. Resetting
+the session clears its graph and activity via the normalized session start epoch.
+CSV contains exact integer session bytes, rates in B/s and UTC sample timestamps;
+system counters are separately labeled in the UI and never silently counted.
 Future SQLite history must use wall-clock bucket timestamps alongside interface
 identity, epoch and accepted deltas, transaction batches on a separate worker,
 bounded retention and migrations. Raw infinite high-frequency storage is excluded.
@@ -47,6 +56,12 @@ Platform desktop adapters own autostart. Qt window flags implement Windows/X11
 topmost requests. Wayland position restoration and forced stacking are disabled;
 system move/resize delegates to the compositor. Geometry is clamped to a visible
 screen on startup and after screen changes. No usable tray means no hide-to-tray.
+Windows click-through uses Qt::WindowTransparentForInput only when a tray is
+available. Tray menus and Statistics are independent interactive windows. Losing
+tray availability or launching a second instance restores interactive meter input.
+Other platform backends disable click-through visibly. Ordinary window closing
+hides reusable widgets; accepted close events let explicit application quit finish
+when Statistics is open. The application disables implicit last-window shutdown.
 
 No packet capture, administrator privileges, data upload, or external monitoring
 services. Interface counters include LAN and encapsulation; they are not billing

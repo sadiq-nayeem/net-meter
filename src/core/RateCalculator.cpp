@@ -36,6 +36,7 @@ TrafficSample RateCalculator::consume(const NetworkCounters& current) {
     }
     const double seconds = std::chrono::duration<double>(elapsed).count();
     sample.state = SampleState::Valid;
+    sample.measuredSeconds = seconds;
     sample.rxDelta = current.rx - previous->rx;
     sample.txDelta = current.tx - previous->tx;
     sample.downloadBps = static_cast<double>(sample.rxDelta) / seconds;

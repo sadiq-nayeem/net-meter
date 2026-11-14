@@ -9,6 +9,9 @@
 | KDE / GNOME | Tray support depends on desktop/extensions; visible fallback always available | Manual desktop tests pending |
 
 Wayland disables exact position restore, position lock and always-on-top options.
+Click-through is currently Windows-only and requires a usable system tray. The
+Statistics window remains interactive and uses ordinary native window chrome.
+On Wayland its saved size can be restored; saved absolute position is not forced.
 It does not attempt compositor-specific security workarounds. Opacity is a request
 and depends on compositor support. X11 stacking hints also remain WM requests.
 Monitor removal clamps visible geometry on supported positioning platforms.

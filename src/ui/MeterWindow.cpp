@@ -83,6 +83,8 @@ void MeterWindow::applySettings(const AppSettings& settings, bool trayAvailable)
     settings_ = settings;
     auto flags = Qt::FramelessWindowHint | (settings.trayOnly && trayAvailable ? Qt::Tool : Qt::Window);
     if (settings.alwaysOnTop && !isWayland()) flags |= Qt::WindowStaysOnTopHint;
+    if (settings.clickThrough && trayAvailable && supportsClickThrough())
+        flags |= Qt::WindowTransparentForInput | Qt::WindowDoesNotAcceptFocus;
     if (windowFlags() != flags) setWindowFlags(flags);
     setWindowOpacity(settings.opacity);
     const bool graphMode = settings.mode == DisplayMode::Graph;
@@ -134,7 +136,8 @@ void MeterWindow::refreshReadouts() {
     upload_->setText("↑ " + (sample.valid() ? formatRate(sample.uploadBps, settings_.bits) : QStringLiteral("—")));
     const auto state = sampleStateText(sample.state);
     const auto adapter = QString::fromStdString(latest_.adapterName);
-    const auto caption = adapter.isEmpty() ? state : adapter + " · " + state;
+    const auto caption = (adapter.isEmpty() ? state : adapter + " · " + state)
+        + (clickThroughActive() ? QStringLiteral(" · Click-through") : QString());
     status_->setText(status_->fontMetrics().elidedText(caption, Qt::ElideRight, std::max(0, width() - 28)));
     setToolTip(caption + (latest_.error.empty() ? QString() : "\n" + QString::fromStdString(latest_.error)));
 }
@@ -209,7 +212,9 @@ void MeterWindow::contextMenuEvent(QContextMenuEvent* event) {
     if (menu_) menu_->popup(event->globalPos());
 }
 void MeterWindow::closeEvent(QCloseEvent* event) {
-    event->ignore();
+    // close() hides this reusable widget; ignoring the event stops Qt's explicit
+    // quit sequence before it can close an independent Statistics window.
+    event->accept();
     emit closeRequested();
 }
 void MeterWindow::resizeEvent(QResizeEvent* event) {

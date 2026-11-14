@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(NetMeter VERSION 0.1.0 LANGUAGES CXX)
+project(NetMeter VERSION 0.1.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -40,7 +40,7 @@ if(NETMETER_BUILD_APP OR BUILD_TESTING)
         src/core/TrafficSampler.cpp src/core/UnitFormatter.cpp
         src/storage/Settings.cpp src/platform/DesktopIntegration.cpp
         src/ui/TrafficGraph.cpp src/ui/MeterWindow.cpp src/ui/SettingsDialog.cpp
-        src/ui/TrayController.cpp src/ui/SessionDialog.cpp src/ui/SingleInstance.cpp)
+        src/ui/TrayController.cpp src/ui/StatisticsWindow.cpp src/ui/SingleInstance.cpp)
     target_include_directories(netmeter_widgets PUBLIC src)
     target_link_libraries(netmeter_widgets PUBLIC netmeter_core Qt6::Widgets Qt6::Network)
     if(WIN32)
@@ -96,4 +96,22 @@ if(BUILD_TESTING)
             target_compile_options(test_${test} PRIVATE /utf-8)
         endif()
     endforeach()
+    if(WIN32 AND NETMETER_BUILD_APP)
+        qt_add_executable(test_window_input tests/platform/windows/WindowInputTests.cpp)
+        set_target_properties(test_window_input PROPERTIES WIN32_EXECUTABLE FALSE)
+        target_compile_definitions(test_window_input PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+        target_link_libraries(test_window_input PRIVATE netmeter_widgets Qt6::Test user32)
+        add_dependencies(test_window_input netmeter)
+        if(MSVC)
+            target_compile_options(test_window_input PRIVATE /utf-8)
+        endif()
+        add_test(NAME window_input COMMAND test_window_input -o -,txt -o window-input-results.xml,junitxml)
+        set_tests_properties(window_input PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows" TIMEOUT 45)
+    endif()
+    if(NETMETER_BUILD_APP)
+        add_test(NAME statistics_startup COMMAND netmeter
+            --data-dir "${CMAKE_CURRENT_BINARY_DIR}/statistics-smoke-profile"
+            --capture-view statistics --screenshot "${CMAKE_CURRENT_BINARY_DIR}/statistics-smoke.png" --capture-delay 1000)
+        set_tests_properties(statistics_startup PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 15)
+    endif()
 endif()

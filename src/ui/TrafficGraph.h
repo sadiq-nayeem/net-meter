@@ -7,9 +7,12 @@ namespace netmeter {
 class TrafficGraph : public QWidget {
     Q_OBJECT
 public:
-    explicit TrafficGraph(QWidget* parent = nullptr);
+    explicit TrafficGraph(QWidget* parent = nullptr, std::chrono::seconds retention = SampleBuffer::horizon,
+                          std::size_t capacity = SampleBuffer::capacity);
     void append(const TrafficSample& sample);
     void clear();
+    void setTimeWindow(int seconds);
+    int timeWindow() const { return windowSeconds_; }
     void setAppearance(QColor download, QColor upload, QColor text, bool bits, double fixedScaleBps, int intervalMs);
     const SampleBuffer& buffer() const { return buffer_; }
 protected:
@@ -22,5 +25,7 @@ private:
     bool bits_ = false;
     double fixedScaleBps_ = 0;
     int intervalMs_ = 1000;
+    int windowSeconds_ = 60;
+    int retentionSeconds_ = 60;
 };
 } // namespace netmeter

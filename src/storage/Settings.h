@@ -1,5 +1,6 @@
 #pragma once
 #include <QColor>
+#include <QByteArray>
 #include <QRect>
 #include <QSettings>
 #include <QString>
@@ -21,10 +22,13 @@ struct AppSettings {
     double fixedScaleBps = 0;
     bool alwaysOnTop = false;
     bool positionLocked = false;
+    bool clickThrough = false;
     bool trayOnly = false;
     bool hideOnClose = true;
     bool autostart = false;
     QRect geometry;
+    QByteArray statisticsGeometry;
+    QSize statisticsSize{960, 650};
     std::array<QSize, 3> sizes{QSize(350, 210), QSize(350, 58), QSize(240, 110)};
 
     static AppSettings load(QSettings& settings);

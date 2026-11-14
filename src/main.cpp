@@ -2,7 +2,7 @@
 #include "platform/DesktopIntegration.h"
 #include "storage/Settings.h"
 #include "ui/MeterWindow.h"
-#include "ui/SessionDialog.h"
+#include "ui/StatisticsWindow.h"
 #include "ui/SettingsDialog.h"
 #include "ui/SingleInstance.h"
 #include "ui/TrayController.h"
@@ -50,7 +50,7 @@ int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
     app.setApplicationName("NetMeter");
     app.setOrganizationName("NetMeter");
-    app.setApplicationVersion("0.1.0");
+    app.setApplicationVersion("0.1.1");
     app.setWindowIcon(netmeter::TrayController::applicationIcon());
     app.setQuitOnLastWindowClosed(false);
     QCommandLineParser parser;
@@ -61,7 +61,7 @@ int main(int argc, char* argv[]) {
     parser.addOption({"data-dir", "Use this directory for portable preferences and instance state.", "directory"});
     parser.addOption({"screenshot", "Save the actual meter after warmup, then exit (validation only).", "file"});
     parser.addOption({"capture-delay", "Delay before a validation capture, in milliseconds.", "milliseconds", "3500"});
-    parser.addOption({"capture-view", "Validation view: meter, settings or statistics.", "view", "meter"});
+    parser.addOption({"capture-view", "Validation view: meter, settings, statistics, interfaces or activity.", "view", "meter"});
     parser.process(app);
 
     const auto dataDirectory = parser.value("data-dir");
@@ -84,7 +84,10 @@ int main(int argc, char* argv[]) {
     applyTheme(settings.theme, systemPalette);
     netmeter::MeterWindow meter;
     netmeter::TrayController tray(&meter);
-    netmeter::SessionDialog statistics(&meter);
+    if (!tray.available() || !netmeter::supportsClickThrough()) settings.clickThrough = false;
+    netmeter::StatisticsWindow statistics;
+    statistics.applyPreferences(settings, false, tray.available());
+    statistics.restoreWindowGeometry(settings.statisticsGeometry, settings.statisticsSize);
     meter.setControlMenu(tray.menu());
     meter.applySettings(settings, tray.available());
     meter.restoreVisibleGeometry(settings.geometry);
@@ -106,8 +109,10 @@ int main(int argc, char* argv[]) {
     };
     const auto refreshTray = [&] { tray.refresh(settings, latest, meter.isVisible(), paused); };
     const auto apply = [&] {
+        if (!tray.available() || !netmeter::supportsClickThrough()) settings.clickThrough = false;
         applyTheme(settings.theme, systemPalette);
         meter.applySettings(settings, tray.available());
+        statistics.applyPreferences(settings, paused, tray.available());
         QMetaObject::invokeMethod(sampler, [sampler, id = settings.adapterId, interval = settings.intervalMs] {
             sampler->configure(id, interval);
         }, Qt::QueuedConnection);
@@ -118,7 +123,7 @@ int main(int argc, char* argv[]) {
     };
     const auto openSettings = [&] {
         rememberGeometry();
-        netmeter::SettingsDialog dialog(settings, latest.adapters, tray.available(), &meter);
+        netmeter::SettingsDialog dialog(settings, latest.adapters, tray.available(), statistics.isVisible() ? static_cast<QWidget*>(&statistics) : nullptr);
         if (dialog.exec() != QDialog::Accepted) return;
         auto next = dialog.result();
         if (next.autostart != settings.autostart) {
@@ -149,32 +154,54 @@ int main(int argc, char* argv[]) {
     QObject::connect(&tray, &netmeter::TrayController::modeRequested, &app, [&](netmeter::DisplayMode mode) {
         rememberGeometry(); settings.mode = mode; apply();
     });
-    QObject::connect(&tray, &netmeter::TrayController::adapterRequested, &app, [&](const QString& id) {
+    const auto selectAdapter = [&](const QString& id) {
         rememberGeometry(); settings.adapterId = id; apply();
-    });
+    };
+    QObject::connect(&tray, &netmeter::TrayController::adapterRequested, &app, selectAdapter);
+    QObject::connect(&statistics, &netmeter::StatisticsWindow::adapterRequested, &app, selectAdapter);
     QObject::connect(&tray, &netmeter::TrayController::topmostRequested, &app, [&](bool topmost) {
         rememberGeometry(); settings.alwaysOnTop = topmost; apply();
     });
-    QObject::connect(&tray, &netmeter::TrayController::pauseRequested, &app, [&](bool value) {
+    const auto setPaused = [&](bool value) {
         paused = value;
         QMetaObject::invokeMethod(sampler, [sampler, value] { sampler->setPaused(value); }, Qt::QueuedConnection);
+        statistics.applyPreferences(settings, paused, tray.available());
         refreshTray();
+    };
+    QObject::connect(&tray, &netmeter::TrayController::pauseRequested, &app, setPaused);
+    QObject::connect(&statistics, &netmeter::StatisticsWindow::pauseRequested, &app, setPaused);
+    const auto setClickThrough = [&](bool enabled) {
+        rememberGeometry(); settings.clickThrough = enabled; apply();
+    };
+    QObject::connect(&tray, &netmeter::TrayController::clickThroughRequested, &app, setClickThrough);
+    QObject::connect(&statistics, &netmeter::StatisticsWindow::clickThroughRequested, &app, setClickThrough);
+    const auto showInteractiveMeter = [&] {
+        if (settings.clickThrough) { rememberGeometry(); settings.clickThrough = false; apply(); }
+        meter.activateMeter();
+    };
+    QObject::connect(&statistics, &netmeter::StatisticsWindow::showMeterRequested, &app, showInteractiveMeter);
+    QObject::connect(&statistics, &netmeter::StatisticsWindow::settingsRequested, &app, openSettings);
+    QObject::connect(&statistics, &netmeter::StatisticsWindow::exitRequested, &app, &QApplication::quit);
+    QObject::connect(&statistics, &netmeter::StatisticsWindow::unitsRequested, &app, [&](bool bits) {
+        rememberGeometry(); settings.bits = bits; apply();
     });
     QObject::connect(&tray, &netmeter::TrayController::statisticsRequested, &app, [&] {
-        statistics.receive(latest, settings.bits);
         statistics.show(); statistics.raise(); statistics.activateWindow();
     });
-    QObject::connect(&statistics, &netmeter::SessionDialog::resetRequested, sampler, &netmeter::TrafficSampler::resetSession);
+    QObject::connect(&statistics, &netmeter::StatisticsWindow::resetRequested, sampler, &netmeter::TrafficSampler::resetSession);
     QObject::connect(&tray, &netmeter::TrayController::availabilityChanged, &app, [&](bool available) {
         rememberGeometry();
+        if (!available) settings.clickThrough = false;
         meter.applySettings(settings, available);
+        statistics.applyPreferences(settings, paused, available);
+        settings.save(persistent);
         if (!available) meter.activateMeter();
     });
-    QObject::connect(&instance, &netmeter::SingleInstance::activationRequested, &meter, &netmeter::MeterWindow::activateMeter);
+    QObject::connect(&instance, &netmeter::SingleInstance::activationRequested, &app, showInteractiveMeter);
     QObject::connect(sampler, &netmeter::TrafficSampler::updated, &app, [&](const netmeter::MonitorUpdate& update) {
         latest = update;
         meter.receive(update);
-        if (statistics.isVisible()) statistics.receive(update, settings.bits);
+        statistics.receive(update);
         refreshTray();
     });
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
@@ -184,6 +211,8 @@ int main(int argc, char* argv[]) {
 #endif
     QObject::connect(&app, &QApplication::aboutToQuit, &app, [&] {
         rememberGeometry();
+        settings.statisticsGeometry = statistics.saveGeometry();
+        settings.statisticsSize = statistics.isMaximized() ? statistics.normalGeometry().size() : statistics.size();
         settings.save(persistent);
     });
     refreshTray();
@@ -197,8 +226,9 @@ int main(int argc, char* argv[]) {
                 dialog.show();
                 app.processEvents();
                 capture = dialog.grab();
-            } else if (parser.value("capture-view") == "statistics") {
-                statistics.receive(latest, settings.bits);
+            } else if (parser.value("capture-view") == "statistics" || parser.value("capture-view") == "interfaces" || parser.value("capture-view") == "activity") {
+                if (parser.value("capture-view") == "interfaces") statistics.selectSection(netmeter::StatisticsWindow::Section::Interfaces);
+                if (parser.value("capture-view") == "activity") statistics.selectSection(netmeter::StatisticsWindow::Section::RecentActivity);
                 statistics.show();
                 app.processEvents();
                 capture = statistics.grab();

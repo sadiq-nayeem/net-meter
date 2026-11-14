@@ -5,6 +5,8 @@
 #include "ui/SingleInstance.h"
 #include "ui/TrafficGraph.h"
 #include "ui/TrayController.h"
+#include "ui/StatisticsWindow.h"
+#include "platform/DesktopIntegration.h"
 #include <QComboBox>
 #include <QAction>
 #include <QImage>
@@ -16,6 +18,10 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QThread>
+#include <QListWidget>
+#include <QProgressBar>
+#include <QTableWidget>
+#include <QCheckBox>
 #include <QtTest>
 
 using namespace netmeter;
@@ -32,6 +38,7 @@ class UiTests : public QObject {
     Q_OBJECT
 private slots:
     void initTestCase() {
+        qApp->setQuitOnLastWindowClosed(false);
         QStandardPaths::setTestModeEnabled(true);
         QCoreApplication::setApplicationName("NetMeterTests");
         QCoreApplication::setOrganizationName("NetMeterTests");
@@ -50,6 +57,9 @@ private slots:
         settings.downloadColor = QColor("#123456");
         settings.geometry = QRect(100, 200, 350, 210);
         settings.sizes[1] = QSize(400, 70);
+        settings.clickThrough = true;
+        settings.statisticsGeometry = QByteArray("geometry-roundtrip");
+        settings.statisticsSize = QSize(1000, 700);
         settings.save(disk);
         const auto loaded = AppSettings::load(disk);
         QCOMPARE(loaded.adapterId, settings.adapterId);
@@ -57,6 +67,9 @@ private slots:
         QCOMPARE(loaded.downloadColor, settings.downloadColor);
         QCOMPARE(loaded.geometry, settings.geometry);
         QCOMPARE(loaded.sizes[1], settings.sizes[1]);
+        QVERIFY(loaded.clickThrough);
+        QCOMPARE(loaded.statisticsGeometry, settings.statisticsGeometry);
+        QCOMPARE(loaded.statisticsSize, settings.statisticsSize);
         disk.setValue("v1/network/intervalMs", -500);
         disk.setValue("v1/appearance/opacity", "nan");
         disk.setValue("v1/appearance/downloadColor", "invalid");
@@ -109,6 +122,18 @@ private slots:
         const auto huge = MeterWindow::visibleGeometry(QRect(0, 0, 10000, 10000), screens);
         QVERIFY(screens[0].contains(huge));
     }
+    void meterCloseRemainsRecoverable() {
+        MeterWindow window;
+        QSignalSpy close(&window, &MeterWindow::closeRequested);
+        QSignalSpy destroyed(&window, &QObject::destroyed);
+        window.show();
+        QVERIFY(window.close());
+        QCOMPARE(close.size(), 1);
+        QVERIFY(!window.isVisible());
+        QCOMPARE(destroyed.size(), 0);
+        window.activateMeter();
+        QVERIFY(window.isVisible());
+    }
     void disappearedAdapterDialog() {
         AppSettings settings;
         settings.adapterId = "missing";
@@ -157,7 +182,7 @@ private slots:
         action(QString::fromUtf8("Settings…"))->trigger();
         QCOMPARE(preferences.size(), 1);
         QSignalSpy statistics(&controls, &TrayController::statisticsRequested);
-        action(QString::fromUtf8("Session statistics…"))->trigger();
+        action(QString::fromUtf8("Statistics…"))->trigger();
         QCOMPARE(statistics.size(), 1);
         QSignalSpy exit(&controls, &TrayController::exitRequested);
         action("Exit NetMeter")->trigger();
@@ -169,6 +194,8 @@ private slots:
         QSignalSpy selection(&controls, &TrayController::adapterRequested);
         adapters->actions().first()->trigger();
         QCOMPARE(selection.first().first().toString(), QString());
+        QVERIFY(!menu->parentWidget());
+        QCOMPARE(action("Click-through meter")->isEnabled(), controls.available() && supportsClickThrough());
     }
     void workerSchedulingAndPause() {
         QThread thread;
@@ -237,6 +264,103 @@ private slots:
         QCOMPARE(second.exitStatus(), QProcess::NormalExit);
         QCOMPARE(second.exitCode(), 0);
         QTRY_COMPARE_WITH_TIMEOUT(activated.size(), 1, 2000);
+    }
+    void clickThroughRequiresRecoveryAndCapability() {
+        AppSettings settings;
+        settings.clickThrough = true;
+        MeterWindow meter;
+        meter.applySettings(settings, false);
+        QVERIFY(!meter.clickThroughActive());
+        meter.applySettings(settings, true);
+        QCOMPARE(meter.clickThroughActive(), supportsClickThrough());
+        SettingsDialog dialog(settings, {}, false);
+        QVERIFY(!dialog.findChild<QCheckBox*>("clickThroughSetting")->isEnabled());
+        QVERIFY(!dialog.result().clickThrough);
+        StatisticsWindow statistics;
+        statistics.applyPreferences(settings, false, false);
+        QVERIFY(!statistics.findChild<QAction*>("statisticsClickThrough")->isEnabled());
+        QVERIFY(!statistics.windowFlags().testFlag(Qt::WindowTransparentForInput));
+    }
+    void statisticsWorkspaceAndCsv() {
+        StatisticsWindow window;
+        AppSettings settings;
+        window.applyPreferences(settings, false, false);
+        MonitorUpdate update;
+        const auto start = Clock::now();
+        update.adapterName = "Wi-Fi, \"Office\"";
+        update.sample.timestamp = start;
+        update.sample.adapterId = "wifi";
+        update.sample.state = SampleState::Valid;
+        update.sample.rxDelta = 2048; update.sample.txDelta = 1024;
+        update.sample.downloadBps = 2048; update.sample.uploadBps = 1024;
+        update.sample.measuredSeconds = 1;
+        update.session.started = start;
+        update.session.elapsedSeconds = 10;
+        update.session.measuredSeconds = 2;
+        update.session.downloaded = 4096; update.session.uploaded = 2048;
+        update.session.validSamples = 2;
+        update.session.peakDownloadBps = 3072; update.session.peakUploadBps = 2048;
+        update.session.interfaces.push_back({"wifi", update.adapterName, 4096, 2048, 2, 3072, 2048, 2});
+        update.adapters.push_back({"wifi", update.adapterName, true, false, NetworkCounters{"wifi", 999999, 888888, start}});
+        window.receive(update); window.receive(update);
+        QCOMPARE(window.activityCount(), std::size_t(1));
+        window.show(); QTest::qWait(20);
+        QVERIFY(window.isWindow());
+        QVERIFY(!window.windowFlags().testFlag(Qt::FramelessWindowHint));
+        QCOMPARE(window.findChild<QLabel*>("sessionDownloaded")->text(), QString("4.00 KiB"));
+        QCOMPARE(window.findChild<QLabel*>("sessionAverageDownload")->text(), QString("2.00 KiB/s"));
+        QCOMPARE(window.findChild<QProgressBar*>("sessionCoverage")->value(), 20);
+        auto* navigation = window.findChild<QListWidget*>("statisticsNavigation");
+        navigation->setCurrentRow(1);
+        QCOMPARE(window.findChild<QTableWidget*>("sessionInterfaceTable")->rowCount(), 1);
+        QVERIFY(window.findChild<QTableWidget*>("systemInterfaceTable")->item(0, 2)->text() != "4.00 KiB");
+        navigation->setCurrentRow(2);
+        QCOMPARE(window.findChild<QTableWidget*>("recentActivityTable")->rowCount(), 1);
+        const auto csv = window.csvSnapshot();
+        QVERIFY(csv.contains("\"Wi-Fi, \"\"Office\"\"\""));
+        QVERIFY(csv.contains("\"2048.000000\""));
+        QVERIFY(!csv.contains("999999")); // System counters are not mislabeled as session usage.
+        QVERIFY(csv.contains("\"Elapsed seconds\""));
+        QSignalSpy exit(&window, &StatisticsWindow::exitRequested);
+        window.findChild<QAction*>("statisticsExit")->trigger();
+        QCOMPARE(exit.size(), 1);
+        auto* range = window.findChild<QComboBox*>("statisticsChartRange");
+        range->setCurrentIndex(2);
+        QCOMPARE(window.findChild<TrafficGraph*>()->timeWindow(), 900);
+        window.close();
+        QVERIFY(!window.isVisible());
+        update.sample.timestamp += std::chrono::seconds(1);
+        update.sample.state = SampleState::Paused;
+        window.receive(update);
+        QCOMPARE(window.activityCount(), std::size_t(2));
+        window.show(); QTest::qWait(10);
+        QCOMPARE(window.findChild<QLabel*>("sessionCurrentDownload")->text(), QString::fromUtf8("—"));
+        QCOMPARE(window.findChild<QTableWidget*>("recentActivityTable")->item(0, 5)->text(), QString("Paused"));
+        update.adapterName = "=2+2";
+        update.sample.timestamp += std::chrono::seconds(1);
+        window.receive(update);
+        QVERIFY(window.csvSnapshot().contains("\"'=2+2\""));
+        update.session = {};
+        update.session.started = start + std::chrono::seconds(20);
+        update.sample.timestamp += std::chrono::seconds(1);
+        update.sample.state = SampleState::WarmingUp;
+        window.receive(update);
+        QCOMPARE(window.activityCount(), std::size_t(1));
+        QCOMPARE(window.findChild<TrafficGraph*>()->buffer().samples().size(), std::size_t(1));
+        QCOMPARE(window.findChild<QLabel*>("sessionAverageDownload")->text(), QString::fromUtf8("—"));
+        QVERIFY(!window.csvSnapshot().contains("\"4096\""));
+    }
+    void statisticsHistoryWhileHiddenIsBounded() {
+        StatisticsWindow window;
+        MonitorUpdate update;
+        update.session.started = Clock::now();
+        for (int i = 0; i < 2200; ++i) {
+            update.sample.timestamp = update.session.started + std::chrono::milliseconds(500 * i);
+            update.sample.state = SampleState::Valid;
+            window.receive(update);
+        }
+        QCOMPARE(window.activityCount(), std::size_t(120));
+        QVERIFY(window.findChild<TrafficGraph*>()->buffer().samples().size() <= 1802);
     }
 };
 int main(int argc, char** argv) {

@@ -29,7 +29,8 @@ QIcon TrayController::applicationIcon() {
     return QIcon(image);
 }
 TrayController::TrayController(QWidget* menuParent) : QObject(menuParent), available_(QSystemTrayIcon::isSystemTrayAvailable()) {
-    menu_ = new QMenu(menuParent);
+    // A transparent meter must never make its recovery menu input-transparent.
+    menu_ = new QMenu;
     visibility_ = menu_->addAction("Hide meter", this, &TrayController::toggleVisibleRequested);
     auto* layoutMenu = menu_->addMenu("Display mode");
     auto* modes = new QActionGroup(this);
@@ -50,7 +51,12 @@ TrayController::TrayController(QWidget* menuParent) : QObject(menuParent), avail
     topmost_->setCheckable(true);
     topmost_->setEnabled(!isWayland());
     connect(topmost_, &QAction::triggered, this, &TrayController::topmostRequested);
-    menu_->addAction("Session statistics…", this, &TrayController::statisticsRequested);
+    clickThrough_ = menu_->addAction("Click-through meter");
+    clickThrough_->setCheckable(true);
+    clickThrough_->setEnabled(available_ && supportsClickThrough());
+    clickThrough_->setToolTip("Pass clicks to windows below. Turn this off here to interact with the meter.");
+    connect(clickThrough_, &QAction::triggered, this, &TrayController::clickThroughRequested);
+    menu_->addAction("Statistics…", this, &TrayController::statisticsRequested);
     menu_->addSeparator();
     menu_->addAction("Exit NetMeter", this, &TrayController::exitRequested);
     tray_ = new QSystemTrayIcon(applicationIcon(), this);
@@ -60,6 +66,11 @@ TrayController::TrayController(QWidget* menuParent) : QObject(menuParent), avail
         if (reason == QSystemTrayIcon::Trigger) emit toggleVisibleRequested();
     });
     tray_->show();
+}
+TrayController::~TrayController() {
+    tray_->hide();
+    tray_->setContextMenu(nullptr);
+    delete menu_;
 }
 void TrayController::refresh(const AppSettings& settings, const MonitorUpdate& update, bool visible, bool paused) {
     settings_ = settings;
@@ -74,6 +85,8 @@ void TrayController::refresh(const AppSettings& settings, const MonitorUpdate& u
     pause_->setChecked(paused);
     pause_->setText(paused ? "Resume monitoring" : "Pause monitoring");
     topmost_->setChecked(settings.alwaysOnTop && !isWayland());
+    clickThrough_->setEnabled(available_ && supportsClickThrough());
+    clickThrough_->setChecked(settings.clickThrough && available_ && supportsClickThrough());
     for (int i = 0; i < modes_.size(); ++i) modes_[i]->setChecked(i == static_cast<int>(settings.mode));
     tray_->setToolTip("NetMeter\n" + (update.sample.valid()
         ? "↓ " + formatRate(update.sample.downloadBps, settings.bits) + "   ↑ " + formatRate(update.sample.uploadBps, settings.bits)

@@ -26,6 +26,7 @@ private:
     QCheckBox* bits_;
     QCheckBox* topmost_;
     QCheckBox* locked_;
+    QCheckBox* clickThrough_;
     QCheckBox* trayOnly_;
     QCheckBox* hideOnClose_;
     QCheckBox* autostart_;

@@ -49,7 +49,7 @@ MonitorUpdate SamplingEngine::process(NetworkSnapshot snapshot, TimePoint now) {
     if (update.sample.state != SampleState::Valid && update.sample.state != SampleState::WarmingUp &&
         update.sample.state != SampleState::Gap && update.sample.state != SampleState::CounterReset)
         rates_.reset();
-    session_.add(update.sample);
+    session_.add(update.sample, update.adapterName);
     update.session = session_.stats(now);
     update.adapters = std::move(snapshot.adapters);
     return update;

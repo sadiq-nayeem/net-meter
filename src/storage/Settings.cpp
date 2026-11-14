@@ -28,6 +28,9 @@ AppSettings AppSettings::load(QSettings& settings) {
     s.fixedScaleBps = bounded(settings.value("graph/fixedScaleBps", 0), 0, 0, 1e15);
     s.alwaysOnTop = settings.value("window/alwaysOnTop", false).toBool();
     s.positionLocked = settings.value("window/positionLocked", false).toBool();
+    s.clickThrough = settings.value("window/clickThrough", false).toBool();
+    s.statisticsGeometry = settings.value("statistics/geometry").toByteArray();
+    s.statisticsSize = settings.value("statistics/size", s.statisticsSize).toSize().boundedTo(QSize(4096, 2160)).expandedTo(QSize(760, 420));
     s.trayOnly = settings.value("window/trayOnly", false).toBool();
     s.hideOnClose = settings.value("window/hideOnClose", true).toBool();
     s.autostart = settings.value("startup/enabled", false).toBool();
@@ -54,6 +57,9 @@ void AppSettings::save(QSettings& settings) const {
     settings.setValue("graph/fixedScaleBps", fixedScaleBps);
     settings.setValue("window/alwaysOnTop", alwaysOnTop);
     settings.setValue("window/positionLocked", positionLocked);
+    settings.setValue("window/clickThrough", clickThrough);
+    settings.setValue("statistics/geometry", statisticsGeometry);
+    settings.setValue("statistics/size", statisticsSize);
     settings.setValue("window/trayOnly", trayOnly);
     settings.setValue("window/hideOnClose", hideOnClose);
     settings.setValue("window/geometry", geometry);

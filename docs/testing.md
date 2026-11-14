@@ -1,5 +1,42 @@
 # Validation log — 2026-11-14
 
+## 0.1.1 follow-up validation — 2026-11-15
+
+The user requested Windows click-through and a full Statistics window. Changes
+are described in ADR 0002. Local Qt 6.8.3 / MinGW Debug and Release builds pass.
+All five CTest entries pass in both configurations: 24 core, 3 provider, 16 UI
+and 7 native Windows Qt Test cases (50 total, including setup/cleanup), plus a
+separate headless Statistics startup/capture/exit check. No failures or skips.
+CTest elapsed times: 21.50 seconds Debug and 20.88 seconds Release.
+
+New checks cover measured-duration averages, pause/reset exclusion, the bounded
+128-interface breakdown, 15-minute history capacity, hidden-window collection,
+CSV escaping/units, independent Statistics input, and meter close/reopen behavior.
+Native Windows tests verify WS_EX_TRANSPARENT is reversible in all three layouts,
+tray menus and Statistics remain interactive, lack of tray disables the flag,
+relaunch clears persisted click-through, and an oversized Statistics window fits
+the available desktop. This checks native flags and application lifecycle; a
+human click-through exercise on the user's desktop is still useful.
+
+Real-data Overview and Interfaces captures use isolated profiles and the bundled
+runtime with development Qt removed from PATH. One Interfaces capture timed out
+during parallel packaging; two isolated reproductions completed normally. All
+three page startup/exit paths now have native regression coverage. Captures and
+logs are under ignored build/validation-v011. The original user process under
+dist/NetMeter was not stopped or overwritten. New candidates use
+dist/NetMeter-0.1.1 and NetMeter-0.1.1-win64 ZIP/NSIS filenames.
+
+A shutdown defect found during capture was fixed: ignoring the meter's close
+event stopped QApplication's close-all-windows sequence before it could close
+the independent Statistics window. Accepted close events hide reusable widgets,
+while quitOnLastWindowClosed(false) preserves monitoring during ordinary closes.
+
+This update provides in-memory session statistics and CSV. Persistent daily/monthly
+history remains planned. The 0.1.0 resource measurements below have not been
+repeated for the expanded 0.1.1 window and must not be treated as new measurements.
+
+## Initial 0.1.0 validation
+
 ## Environment and reproduction
 
 Windows 11 x64 (kernel build 26300), Intel Core 7 150U, 12 logical processors,

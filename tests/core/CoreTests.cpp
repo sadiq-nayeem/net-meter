@@ -36,6 +36,7 @@ private slots:
         QCOMPARE(sample.downloadBps, static_cast<double>(rxDelta) * 1000 / elapsedMs);
         QCOMPARE(sample.uploadBps, static_cast<double>(txDelta) * 1000 / elapsedMs);
         QCOMPARE(sample.rxDelta, rxDelta);
+        QCOMPARE(sample.measuredSeconds, elapsedMs / 1000.0);
     }
     void discontinuities_data() {
         QTest::addColumn<int>("ms"); QTest::addColumn<qulonglong>("rx");
@@ -168,6 +169,64 @@ private slots:
         QCOMPARE(formatRate(0), QString("0 B/s"));
         QCOMPARE(formatRate(-1), QString::fromUtf8("—"));
         QCOMPARE(formatRate(std::numeric_limits<double>::infinity()), QString::fromUtf8("—"));
+    }
+    void measuredTimeAndInterfaceAccounting() {
+        SamplingEngine engine;
+        engine.resetSession(at(0));
+        engine.process(snapshot(0, 100, 100), at(0));
+        auto result = engine.process(snapshot(2000, 1100, 300), at(2000));
+        QCOMPARE(result.session.measuredSeconds, 2.0);
+        QCOMPARE(result.session.validSamples, std::uint64_t(1));
+        QCOMPARE(result.session.interfaces.size(), std::size_t(1));
+        engine.process(snapshot(3000, 90000, 90000, "b"), at(3000));
+        result = engine.process(snapshot(4500, 90300, 90600, "b"), at(4500));
+        QCOMPARE(result.session.downloaded, std::uint64_t(1300));
+        QCOMPARE(result.session.measuredSeconds, 3.5);
+        QCOMPARE(result.session.interfaces.size(), std::size_t(2));
+        QCOMPARE(result.session.interfaces[0].downloaded, std::uint64_t(1000));
+        QCOMPARE(result.session.interfaces[1].measuredSeconds, 1.5);
+        QCOMPARE(result.session.interfaces[1].name, std::string("Test interface"));
+        engine.setPaused(true);
+        result = engine.process(snapshot(10000, 100000, 100000, "b"), at(10000));
+        QCOMPARE(result.session.elapsedSeconds, 10.0);
+        QCOMPARE(result.session.measuredSeconds, 3.5);
+        QCOMPARE(result.session.validSamples, std::uint64_t(2));
+        engine.resetSession(at(10000));
+        result = engine.process(snapshot(11000, 101000, 101000, "b"), at(11000));
+        QVERIFY(result.session.interfaces.empty());
+        QCOMPARE(result.session.measuredSeconds, 0.0);
+        QCOMPARE(result.session.started, at(10000));
+    }
+    void boundedInterfaceBreakdown() {
+        SessionTracker tracker(at(0));
+        TrafficSample sample;
+        sample.state = SampleState::Valid;
+        sample.rxDelta = 10;
+        sample.txDelta = 5;
+        sample.measuredSeconds = 1;
+        for (std::size_t i = 0; i < SessionTracker::maximumInterfaces + 5; ++i) {
+            sample.adapterId = std::to_string(i);
+            tracker.add(sample, "Interface " + std::to_string(i));
+        }
+        const auto stats = tracker.stats(at(200000));
+        QCOMPARE(stats.interfaces.size(), SessionTracker::maximumInterfaces);
+        QVERIFY(stats.interfaceBreakdownLimited);
+        QCOMPARE(stats.downloaded, (SessionTracker::maximumInterfaces + 5) * 10);
+        QCOMPARE(stats.measuredSeconds, double(SessionTracker::maximumInterfaces + 5));
+        sample.adapterId = "0";
+        tracker.add(sample, "Renamed interface");
+        QCOMPARE(tracker.stats(at(201000)).interfaces.front().downloaded, std::uint64_t(20));
+        tracker.reset(at(202000));
+        QVERIFY(!tracker.stats(at(202000)).interfaceBreakdownLimited);
+    }
+    void longGraphRetentionStaysBounded() {
+        SampleBuffer buffer(std::chrono::seconds(900), 1802);
+        TrafficSample sample;
+        for (int i = 0; i < 10000; ++i) { sample.timestamp = at(i * 500); buffer.append(sample); }
+        QCOMPARE(buffer.samples().size(), std::size_t(1801));
+        sample.timestamp += std::chrono::minutes(20);
+        buffer.append(sample);
+        QCOMPARE(buffer.samples().size(), std::size_t(1));
     }
 };
 QTEST_GUILESS_MAIN(CoreTests)

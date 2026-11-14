@@ -13,6 +13,7 @@ class TrayController : public QObject {
     Q_OBJECT
 public:
     explicit TrayController(QWidget* menuParent);
+    ~TrayController() override;
     bool available() const { return available_; }
     QMenu* menu() const { return menu_; }
     void refresh(const AppSettings& settings, const MonitorUpdate& update, bool visible, bool paused);
@@ -24,6 +25,7 @@ signals:
     void adapterRequested(const QString& id);
     void pauseRequested(bool paused);
     void topmostRequested(bool topmost);
+    void clickThroughRequested(bool enabled);
     void statisticsRequested();
     void exitRequested();
     void availabilityChanged(bool available);
@@ -35,6 +37,7 @@ private:
     QAction* visibility_;
     QAction* pause_;
     QAction* topmost_;
+    QAction* clickThrough_;
     QList<QAction*> modes_;
     AppSettings settings_;
     MonitorUpdate latest_;

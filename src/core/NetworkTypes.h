@@ -44,7 +44,19 @@ struct TrafficSample {
     double uploadBps = 0;
     std::uint64_t rxDelta = 0;
     std::uint64_t txDelta = 0;
+    double measuredSeconds = 0;
     bool valid() const { return state == SampleState::Valid; }
+};
+
+struct InterfaceSessionStats {
+    AdapterId id;
+    std::string name;
+    std::uint64_t downloaded = 0;
+    std::uint64_t uploaded = 0;
+    double measuredSeconds = 0;
+    double peakDownloadBps = 0;
+    double peakUploadBps = 0;
+    std::uint64_t validSamples = 0;
 };
 
 struct SessionStats {
@@ -53,6 +65,11 @@ struct SessionStats {
     double peakDownloadBps = 0;
     double peakUploadBps = 0;
     double elapsedSeconds = 0;
+    double measuredSeconds = 0;
+    std::uint64_t validSamples = 0;
+    TimePoint started;
+    std::vector<InterfaceSessionStats> interfaces;
+    bool interfaceBreakdownLimited = false;
 };
 
 struct MonitorUpdate {
