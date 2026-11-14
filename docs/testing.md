@@ -53,6 +53,11 @@ remains unvalidated. Local final light/dark Statistics captures use real Wi-Fi
 samples and exit normally with only the bundled Qt runtime on PATH. Both Windows
 ZIP/NSIS SHA256 files match; the ZIP executable matches the tested Release build.
 
+The downloaded 0.1.1 AppImage is verified locally at
+dist/linux/0.1.1/NetMeter-x86_64.AppImage: 35,731,960 bytes, ELF x86-64 /
+AppImage type 2. Its SHA256 matches the workflow checksum:
+`204a39eb6ebe0928a2f6fae30b8da1659280517f6cb3bf9de93b9cbd7f8eba54`.
+
 This update provides in-memory session statistics and CSV. Persistent daily/monthly
 history remains planned. The 0.1.0 resource measurements below have not been
 repeated for the expanded 0.1.1 window and must not be treated as new measurements.
