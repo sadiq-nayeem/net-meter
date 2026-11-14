@@ -4,10 +4,10 @@
 
 The user requested Windows click-through and a full Statistics window. Changes
 are described in ADR 0002. Local Qt 6.8.3 / MinGW Debug and Release builds pass.
-All five CTest entries pass in both configurations: 24 core, 3 provider, 16 UI
-and 7 native Windows Qt Test cases (50 total, including setup/cleanup), plus a
+All five CTest entries pass in both configurations: 24 core, 3 provider, 17 UI
+and 7 native Windows Qt Test cases (51 total, including setup/cleanup), plus a
 separate headless Statistics startup/capture/exit check. No failures or skips.
-CTest elapsed times: 21.50 seconds Debug and 20.88 seconds Release.
+Latest CTest elapsed times: 23.51 seconds Debug and 19.52 seconds Release.
 
 New checks cover measured-duration averages, pause/reset exclusion, the bounded
 128-interface breakdown, 15-minute history capacity, hidden-window collection,
@@ -30,6 +30,19 @@ A shutdown defect found during capture was fixed: ignoring the meter's close
 event stopped QApplication's close-all-windows sequence before it could close
 the independent Statistics window. Accepted close events hide reusable widgets,
 while quitOnLastWindowClosed(false) preserves monitoring during ordinary closes.
+
+Follow-up theme regression: an explicit Light theme previously reused the cached
+system palette, which could be dark. Both palettes are now explicit, native Qt 6.8
+scheme hints follow the choice, and both windows derive their colors from the
+application palette. A rendered-pixel regression switches Dark/Light twice with
+an originally dark system palette.
+
+Hosted run 43628327307 passed Ubuntu Debug/Release and Windows/MSVC Debug.
+Windows/MSVC Release hit the eight-second first native capture deadline; the
+remaining native cases passed. The exact delay was not established. Native
+captures now allow 20 seconds and report child initialization/capture/shutdown
+milestones on failure; all assertions remain enabled. The total suite deadline
+covers three such launches. This does not establish a specific root cause.
 
 This update provides in-memory session statistics and CSV. Persistent daily/monthly
 history remains planned. The 0.1.0 resource measurements below have not been

@@ -101,7 +101,7 @@ void MeterWindow::applySettings(const AppSettings& settings, bool trayAvailable)
     numberFont.setWeight(QFont::DemiBold);
     download_->setFont(numberFont);
     upload_->setFont(numberFont);
-    const bool dark = palette().color(QPalette::Window).lightness() < 128;
+    const bool dark = QApplication::palette().color(QPalette::Window).lightness() < 128;
     const QString background = dark ? "#202833" : "#F4F7FA";
     const QString foreground = dark ? "#EEF3F8" : "#1D2A38";
     const QString muted = dark ? "#9BAABB" : "#526479";

@@ -272,7 +272,7 @@ void StatisticsWindow::applyPreferences(const AppSettings& settings, bool paused
     pauseAction_->setChecked(paused); pauseAction_->setText(paused ? "Resume monitoring" : "Pause monitoring");
     clickThroughAction_->setEnabled(trayAvailable && supportsClickThrough());
     clickThroughAction_->setChecked(settings.clickThrough && trayAvailable && supportsClickThrough());
-    const bool dark = palette().color(QPalette::Window).lightness() < 128;
+    const bool dark = QApplication::palette().color(QPalette::Window).lightness() < 128;
     const auto down = dark ? settings.downloadColor : settings.downloadColor.darker(170);
     const auto up = dark ? settings.uploadColor : settings.uploadColor.darker(170);
     const auto background = dark ? "#19222d" : "#f4f7fa";

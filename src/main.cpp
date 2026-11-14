@@ -6,6 +6,8 @@
 #include "ui/SettingsDialog.h"
 #include "ui/SingleInstance.h"
 #include "ui/TrayController.h"
+#include "ui/Theme.h"
+#include <QDebug>
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QMessageBox>
@@ -16,35 +18,6 @@
 #include <QTimer>
 #include <functional>
 #include <algorithm>
-
-namespace {
-void applyTheme(netmeter::Theme theme, const QPalette& systemPalette) {
-    bool dark = theme == netmeter::Theme::Dark;
-    if (theme == netmeter::Theme::System) {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
-        dark = QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
-#else
-        dark = systemPalette.color(QPalette::Window).lightness() < 128;
-#endif
-    }
-    if (!dark) { qApp->setPalette(systemPalette); return; }
-    QPalette palette = systemPalette;
-    palette.setColor(QPalette::Window, QColor("#202833"));
-    palette.setColor(QPalette::WindowText, QColor("#EEF3F8"));
-    palette.setColor(QPalette::Base, QColor("#18212B"));
-    palette.setColor(QPalette::AlternateBase, QColor("#283440"));
-    palette.setColor(QPalette::Text, QColor("#EEF3F8"));
-    palette.setColor(QPalette::Button, QColor("#303D4B"));
-    palette.setColor(QPalette::ButtonText, QColor("#EEF3F8"));
-    palette.setColor(QPalette::Highlight, QColor("#2879AC"));
-    palette.setColor(QPalette::HighlightedText, Qt::white);
-    palette.setColor(QPalette::ToolTipBase, QColor("#303D4B"));
-    palette.setColor(QPalette::ToolTipText, QColor("#EEF3F8"));
-    palette.setColor(QPalette::Disabled, QPalette::Text, QColor("#8795A5"));
-    palette.setColor(QPalette::Disabled, QPalette::ButtonText, QColor("#8795A5"));
-    qApp->setPalette(palette);
-}
-} // namespace
 
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
@@ -63,6 +36,8 @@ int main(int argc, char* argv[]) {
     parser.addOption({"capture-delay", "Delay before a validation capture, in milliseconds.", "milliseconds", "3500"});
     parser.addOption({"capture-view", "Validation view: meter, settings, statistics, interfaces or activity.", "view", "meter"});
     parser.process(app);
+    const bool captureRequested = parser.isSet("screenshot");
+    if (captureRequested) qInfo("Validation: application initialized");
 
     const auto dataDirectory = parser.value("data-dir");
     if (!dataDirectory.isEmpty()) {
@@ -81,7 +56,7 @@ int main(int argc, char* argv[]) {
     settings.autostart = netmeter::autostartEnabled();
     if (netmeter::isWayland()) { settings.alwaysOnTop = false; settings.positionLocked = false; }
     const auto systemPalette = app.palette();
-    applyTheme(settings.theme, systemPalette);
+    netmeter::applyApplicationTheme(settings.theme, systemPalette);
     netmeter::MeterWindow meter;
     netmeter::TrayController tray(&meter);
     if (!tray.available() || !netmeter::supportsClickThrough()) settings.clickThrough = false;
@@ -110,7 +85,7 @@ int main(int argc, char* argv[]) {
     const auto refreshTray = [&] { tray.refresh(settings, latest, meter.isVisible(), paused); };
     const auto apply = [&] {
         if (!tray.available() || !netmeter::supportsClickThrough()) settings.clickThrough = false;
-        applyTheme(settings.theme, systemPalette);
+        netmeter::applyApplicationTheme(settings.theme, systemPalette);
         meter.applySettings(settings, tray.available());
         statistics.applyPreferences(settings, paused, tray.available());
         QMetaObject::invokeMethod(sampler, [sampler, id = settings.adapterId, interval = settings.intervalMs] {
@@ -220,6 +195,7 @@ int main(int argc, char* argv[]) {
     if (parser.isSet("screenshot")) {
         const int delay = std::clamp(parser.value("capture-delay").toInt(), 1000, 120000);
         QTimer::singleShot(delay, &app, [&] {
+            qInfo("Validation: capturing view");
             QPixmap capture;
             if (parser.value("capture-view") == "settings") {
                 netmeter::SettingsDialog dialog(settings, latest.adapters, tray.available(), &meter);
@@ -234,11 +210,14 @@ int main(int argc, char* argv[]) {
                 capture = statistics.grab();
             } else capture = meter.grab();
             if (!capture.save(parser.value("screenshot"))) app.exit(2);
-            else app.quit();
+            else { qInfo("Validation: capture saved; quitting"); app.quit(); }
         });
     } else if (parser.isSet("smoke-test")) QTimer::singleShot(2500, &app, &QApplication::quit);
+    if (captureRequested) qInfo("Validation: starting event loop");
     const int result = app.exec();
+    if (captureRequested) qInfo("Validation: event loop stopped; waiting for sampler");
     samplingThread.quit();
     samplingThread.wait();
+    if (captureRequested) qInfo("Validation: sampler stopped");
     return result;
 }

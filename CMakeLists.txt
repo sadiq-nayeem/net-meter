@@ -40,7 +40,7 @@ if(NETMETER_BUILD_APP OR BUILD_TESTING)
         src/core/TrafficSampler.cpp src/core/UnitFormatter.cpp
         src/storage/Settings.cpp src/platform/DesktopIntegration.cpp
         src/ui/TrafficGraph.cpp src/ui/MeterWindow.cpp src/ui/SettingsDialog.cpp
-        src/ui/TrayController.cpp src/ui/StatisticsWindow.cpp src/ui/SingleInstance.cpp)
+        src/ui/TrayController.cpp src/ui/StatisticsWindow.cpp src/ui/SingleInstance.cpp src/ui/Theme.cpp)
     target_include_directories(netmeter_widgets PUBLIC src)
     target_link_libraries(netmeter_widgets PUBLIC netmeter_core Qt6::Widgets Qt6::Network)
     if(WIN32)
@@ -106,7 +106,7 @@ if(BUILD_TESTING)
             target_compile_options(test_window_input PRIVATE /utf-8)
         endif()
         add_test(NAME window_input COMMAND test_window_input -o -,txt -o window-input-results.xml,junitxml)
-        set_tests_properties(window_input PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows" TIMEOUT 45)
+        set_tests_properties(window_input PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows" TIMEOUT 90)
     endif()
     if(NETMETER_BUILD_APP)
         add_test(NAME statistics_startup COMMAND netmeter

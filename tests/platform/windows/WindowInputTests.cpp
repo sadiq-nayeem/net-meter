@@ -9,6 +9,7 @@
 #include <QFile>
 #include <QMenu>
 #include <QProcess>
+#include <QProcessEnvironment>
 #include <QSettings>
 #include <QScreen>
 #include <QTemporaryDir>
@@ -44,12 +45,20 @@ private slots:
         QTemporaryDir temporary;
         QVERIFY(temporary.isValid());
         QProcess app;
+        auto environment = QProcessEnvironment::systemEnvironment();
+        environment.insert("QT_FORCE_STDERR_LOGGING", "1");
+        app.setProcessEnvironment(environment);
         app.start(QCoreApplication::applicationDirPath() + "/netmeter.exe",
             {"--data-dir", temporary.path(), "--screenshot", temporary.path() + "/statistics.png",
              "--capture-delay", "1000", "--capture-view", view});
         QVERIFY(app.waitForStarted(3000));
         struct Stop { QProcess& p; ~Stop() { if (p.state() != QProcess::NotRunning) { p.kill(); p.waitForFinished(); } } } stop{app};
-        QVERIFY(app.waitForFinished(8000));
+        // Allow cold native Qt/font startup on a hosted Windows VM. Keep a finite
+        // budget and include child milestones so a real shutdown stall is visible.
+        const bool finished = app.waitForFinished(20000);
+        const auto diagnostics = app.readAllStandardError();
+        QVERIFY2(finished, diagnostics.constData());
+        QCOMPARE(app.exitStatus(), QProcess::NormalExit);
         QCOMPARE(app.exitCode(), 0);
         QVERIFY(QFile::exists(temporary.path() + "/statistics.png"));
     }

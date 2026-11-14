@@ -27,7 +27,7 @@ averages/coverage, bounded per-interface session accounting and recent activity,
 longer live chart windows and CSV. Acceptance: no input trap, independent Statistics
 window, correct pause/reset accounting, bounded memory, tested native Windows flags,
 and real-data visual verification. Saved daily/monthly history is not yet included.
-Local Debug/Release validation passes: 24 core, 3 live provider, 16 UI and 7 native
+Local Debug/Release validation passes: 24 core, 3 live provider, 17 UI and 7 native
 Windows Qt Test cases plus an independent headless Statistics startup/exit check.
 The versioned 0.1.1 folder leaves the user's running 0.1.0 installation untouched.
 
@@ -38,7 +38,7 @@ The versioned 0.1.1 folder leaves the user's running 0.1.0 installation untouche
 | 2 Providers | Complete | core/INetworkProvider.h; platform/{windows,linux} | Both live provider tests pass in CI; Windows OS comparison recorded; Linux runtime counters available | Hardware/VPN transitions remain in Phase 6 |
 | 3 Sampling | Complete | core/{RateCalculator,AdapterSelector,SessionTracker,SamplingEngine,TrafficSampler,SampleBuffer} | Deterministic edge cases, suspend-aware boot uptime, worker timer/session tests pass | Real hardware transitions tracked in Phase 6 |
 | 4 Meter UI | Complete | ui/{MeterWindow,TrafficGraph}; storage/Settings | All layouts captured with real data; themes/settings; gap rendering and layout tests pass | Native desktop interaction and DPI matrix beyond 125% remain in Phase 6 |
-| 5 Desktop integration | In progress | ui/{SettingsDialog,TrayController,SingleInstance,SessionDialog}; platform desktop integration | Two-process activation, recovery, tray menu signals/fallback pass; autostart implemented | Login startup, native tray/window interaction and Linux compositor tests pending |
+| 5 Desktop integration | In progress | ui/{SettingsDialog,TrayController,SingleInstance,StatisticsWindow}; platform desktop integration | Two-process activation, recovery, tray menu signals/fallback pass; autostart implemented | Login startup, native tray/window interaction and Linux compositor tests pending |
 | 6 MVP validation | In progress | tests; scripts/validate-runtime.py; docs/testing.md | Windows CTest, OS comparison and short resource measurements pass/recorded | Linux/hardware/extended runtime pending; working-set target missed |
 | 7 History | Not started | Future storage/history | SQLite buckets, per-interface epochs, retention/migrations | MVP validation complete |
 | 8 Reports/alerts/stopwatch | Not started | Future reports/alerts | CSV, charts, quota cycles, deduplication, stopwatch tests | History schema and MVP validation |

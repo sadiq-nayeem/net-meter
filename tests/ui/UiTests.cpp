@@ -6,10 +6,13 @@
 #include "ui/TrafficGraph.h"
 #include "ui/TrayController.h"
 #include "ui/StatisticsWindow.h"
+#include "ui/Theme.h"
 #include "platform/DesktopIntegration.h"
 #include <QComboBox>
 #include <QAction>
 #include <QImage>
+#include <QFrame>
+#include <QStyleHints>
 #include <QLabel>
 #include <QProcess>
 #include <QMenu>
@@ -77,6 +80,34 @@ private slots:
         QCOMPARE(sanitized.intervalMs, 500);
         QVERIFY(sanitized.opacity >= 0.3);
         QVERIFY(sanitized.downloadColor.isValid());
+    }
+    void explicitThemesOverrideDarkSystemAndSwitchBothWindows() {
+        const auto original = QApplication::palette();
+        struct Restore { QPalette palette; ~Restore() {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+            QGuiApplication::styleHints()->unsetColorScheme();
+#endif
+            qApp->setPalette(palette);
+        } } restore{original};
+        auto darkSystem = original;
+        darkSystem.setColor(QPalette::Window, QColor("#101010"));
+        MeterWindow meter;
+        StatisticsWindow statistics;
+        AppSettings settings;
+        for (auto theme : {Theme::Dark, Theme::Light, Theme::Dark, Theme::Light}) {
+            settings.theme = theme;
+            applyApplicationTheme(theme, darkSystem);
+            meter.applySettings(settings, false);
+            statistics.applyPreferences(settings, false, false);
+            meter.show(); statistics.show();
+            QTest::qWait(10);
+            const bool dark = theme == Theme::Dark;
+            QCOMPARE(QApplication::palette().color(QPalette::Window).lightness() < 128, dark);
+            QCOMPARE(meter.grab().toImage().pixelColor(3, 3).lightness() < 128, dark);
+            auto* rail = statistics.findChild<QFrame*>("navigationRail");
+            QVERIFY(rail);
+            QCOMPARE(rail->grab().toImage().pixelColor(3, 3).lightness() < 128, dark);
+        }
     }
     void layoutAndRealStates() {
         MeterWindow window;
