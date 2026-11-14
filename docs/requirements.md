@@ -1,0 +1,28 @@
+# Product specification
+
+Release 0.1 implements a compact independent network meter, not a DU Meter clone.
+One selected interface supplies real RX/TX byte counters. Automatic selection
+prefers an operational default route, then an operational non-loopback interface.
+Manual selection remains pinned even if unavailable. All exposed adapters remain
+selectable, including loopback, VPN and virtual links.
+
+Default interval 1000 ms, configurable 500–2000 ms. Binary bytes (KiB/s, MiB/s)
+or decimal bits (kbit/s, Mbit/s). Explicit warmup/disconnected/paused/error states.
+No synthetic demonstration traffic. Session elapsed includes paused time; transfer
+totals exclude pauses and discontinuities. Reset clears totals and the baseline.
+
+Graph, horizontal mini and stacked vertical layouts share settings. The 60-second
+graph uses blue download and green upload defaults with automatic or fixed B/s
+scale. Dark/light/system themes, font scaling, opacity, resize, drag, lock, tray,
+settings and session statistics are MVP features. Unsupported Wayland operations
+are explained and disabled. If a tray is unavailable the window stays reachable
+and its context menu provides settings, statistics and exit.
+
+Autostart is disabled by default. One process per user owns monitoring; subsequent
+launches activate it. Preferences survive restarts; session totals do not.
+
+Release 1.0: SQLite history with retention and aggregation; charts/CSV, throttled
+alerts, billing-cycle quotas, stopwatch and explicit multi-interface policy.
+Release 2.0 candidates: investigate platform-specific process attribution,
+connections, panels/taskbar, forecasting and optional services/remote monitoring.
+Ordinary interface counters cannot attribute bandwidth to processes.

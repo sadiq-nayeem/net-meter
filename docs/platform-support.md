@@ -1,0 +1,21 @@
+# Platform support
+
+| Platform | Intended behavior | Validation |
+|---|---|---|
+| Windows 11 x64 | IP Helper, per-user Run key, tray, native system drag/resize, topmost | Builds/tests, real-data captures, OS comparison and packaged startup pass; native interactions pending |
+| Windows 10 x64 | Same code; selected Qt/toolchain support required | Not validated |
+| Ubuntu 24.04 x64 X11 | rtnetlink, XDG autostart, tray when supplied by desktop, WM topmost hints | Core/provider Linux objects compile; full Qt build/CI and desktop unvalidated |
+| Ubuntu Wayland | rtnetlink; compositor-driven drag/resize; saved size only | No local Wayland compositor |
+| KDE / GNOME | Tray support depends on desktop/extensions; visible fallback always available | Manual desktop tests pending |
+
+Wayland disables exact position restore, position lock and always-on-top options.
+It does not attempt compositor-specific security workarounds. Opacity is a request
+and depends on compositor support. X11 stacking hints also remain WM requests.
+Monitor removal clamps visible geometry on supported positioning platforms.
+
+Linux requires 64-bit interface statistics (available on supported target kernels).
+No root permission is needed. VPN split-default routes (/1 rather than /0), policy
+routing tables and simultaneous IPv4/IPv6 routes can make automatic selection an
+approximation; manual selection is authoritative. Linux IDs may change when links
+are recreated. No ARM-specific assumptions are intended, but ARM64 is untested.
+Multipath routes without a single RTA_OIF also use automatic-selection fallback.

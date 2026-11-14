@@ -1,0 +1,43 @@
+#pragma once
+#include "core/NetworkTypes.h"
+#include "storage/Settings.h"
+#include <QIcon>
+#include <QObject>
+
+class QAction;
+class QMenu;
+class QSystemTrayIcon;
+class QWidget;
+namespace netmeter {
+class TrayController : public QObject {
+    Q_OBJECT
+public:
+    explicit TrayController(QWidget* menuParent);
+    bool available() const { return available_; }
+    QMenu* menu() const { return menu_; }
+    void refresh(const AppSettings& settings, const MonitorUpdate& update, bool visible, bool paused);
+    static QIcon applicationIcon();
+signals:
+    void toggleVisibleRequested();
+    void modeRequested(netmeter::DisplayMode mode);
+    void settingsRequested();
+    void adapterRequested(const QString& id);
+    void pauseRequested(bool paused);
+    void topmostRequested(bool topmost);
+    void statisticsRequested();
+    void exitRequested();
+    void availabilityChanged(bool available);
+private:
+    void rebuildAdapters();
+    QMenu* menu_;
+    QMenu* adaptersMenu_;
+    QSystemTrayIcon* tray_;
+    QAction* visibility_;
+    QAction* pause_;
+    QAction* topmost_;
+    QList<QAction*> modes_;
+    AppSettings settings_;
+    MonitorUpdate latest_;
+    bool available_;
+};
+} // namespace netmeter

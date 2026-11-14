@@ -1,0 +1,33 @@
+# Dependency and distribution notices
+
+NetMeter source is MIT licensed. Its logo and UI assets were created independently.
+No DU Meter code, assets, screenshots or executables are included or required.
+
+Qt Core, Gui, Widgets and Network are dynamically linked. Qt Test is used only in
+development. These modules are available under LGPLv3 / GPL alternatives or a
+commercial license; check the exact build and bundled third-party components.
+The application license does not replace Qt's license or permit removing notices.
+
+Before distributing a binary, include the exact dependency copyright/license
+texts, LGPLv3 and GPLv3 copies where required, corresponding source or a compliant
+source offer and acquisition instructions, and preserve the user's ability to
+replace/relink the Qt libraries and debug modifications as the applicable license
+requires. Do not impose reverse-engineering restrictions that conflict with these
+rights. Audit Qt Gui's bundled font/image/text libraries and plugins in the actual
+deployment, not merely the four module names. A dynamically linked build alone is
+not a complete licensing compliance process.
+
+For the local reference build: Qt 6.8.3, MinGW GCC 13.1 (compiler/runtime source
+licenses including GCC Runtime Library Exception). MinGW runtime files require
+their own notices. MSVC builds instead need Microsoft's redistributable terms.
+Linux AppImages also require an audit of every copied system library and plugin.
+Do not assume a successful packaging job makes an artifact ready for publication.
+
+- Qt licensing: https://doc.qt.io/qt-6/licensing.html
+- LGPLv3: https://www.gnu.org/licenses/lgpl-3.0.html
+- GPLv3: https://www.gnu.org/licenses/gpl-3.0.html
+- Qt 6.8.3 source: https://download.qt.io/archive/qt/6.8/6.8.3/single/
+- GCC runtime exception: https://www.gnu.org/licenses/gcc-exception-3.1.html
+
+Release publication remains manual and requires the project owner's approval,
+completion of the license inventory, and platform acceptance checks.

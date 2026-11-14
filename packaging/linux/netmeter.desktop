@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=NetMeter
+Comment=Live download and upload meter
+Exec=netmeter
+Icon=netmeter
+Terminal=false
+Categories=Network;Monitor;

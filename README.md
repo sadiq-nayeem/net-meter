@@ -1,0 +1,81 @@
+# NetMeter
+
+A lightweight, independently implemented Windows/Linux bandwidth meter written
+in C++20 and Qt 6 Widgets. Measures actual interface byte counters without packet
+capture, administrator privileges, telemetry or DU Meter components.
+
+MVP implementation is under validation. See [implementation status](docs/implementation-plan.md)
+and [executed test results](docs/testing.md); Linux desktop compatibility and release
+readiness must not be inferred from the presence of CI or packaging files.
+
+Features: graph/mini/vertical layouts, 60-second traffic graph, manual/default-route
+interface selection, binary bytes or decimal bits, session totals/peaks, pause,
+themes/colors/opacity/font scaling, frameless drag/resize, settings, tray/fallback,
+single-instance activation and optional per-user login startup.
+
+The runnable Windows candidate is `dist/NetMeter/bin/netmeter.exe`; ZIP and NSIS
+installer candidates are in `dist/`. They include the Qt runtime. Publication is
+still gated by the remaining validation and dependency audit.
+
+## Build
+
+Requires CMake 3.24+, C++20 compiler and Qt 6.4+ Core, Gui, Widgets, Network and
+Test development libraries. Tested local toolchain: Qt 6.8.3 / MinGW 13.1.
+
+Windows local setup (all tools kept inside ignored `.tools`):
+
+```powershell
+python -m venv .tools/venv
+.tools/venv/Scripts/python -m pip install aqtinstall==3.3.0 cmake ninja
+.tools/venv/Scripts/python -m aqt install-qt windows desktop 6.8.3 win64_mingw -O .tools/Qt --archives qtbase
+.tools/venv/Scripts/python -m aqt install-tool windows desktop tools_mingw1310 qt.tools.win64_mingw1310 -O .tools/Qt
+. ./scripts/dev-env.ps1
+cmake --preset debug
+cmake --build --preset debug --parallel 4
+ctest --preset debug
+./build/debug/netmeter.exe
+```
+
+MSVC 2022 is also supported: use a matching Qt `msvc2022_64` build, set
+`CMAKE_PREFIX_PATH`, and configure with Visual Studio 17 2022 / x64. Do not mix
+MinGW and MSVC Qt libraries.
+
+Ubuntu 24.04:
+
+```sh
+sudo apt-get install build-essential cmake ninja-build qt6-base-dev qt6-base-dev-tools qt6-wayland libgl1-mesa-dev libxkbcommon-dev
+cmake --preset debug
+cmake --build --preset debug --parallel 4
+ctest --preset debug
+./build/debug/netmeter
+```
+
+Use the `release` preset for an optimized build. A Qt-free core/provider build is
+also available with `-DNETMETER_BUILD_APP=OFF -DBUILD_TESTING=OFF`.
+
+## Controls and accounting
+
+Drag the meter to move it, use borders/the bottom-right grip to resize, and
+right-click anywhere for layouts, settings, adapter selection, pause, session
+statistics and exit. The graph header also has a menu button. `Ctrl+,` opens
+settings; `Ctrl+Q` exits. A tray icon is provided where supported. Without a tray,
+hiding is disabled and closing exits. A second launch shows the existing meter.
+
+Only one interface is counted. VPNs, virtual adapters and local traffic can differ
+from ISP-billed usage. Missing/reset/disconnected/paused samples and excessive
+gaps are not charged to the session or drawn as valid graph data. Session duration
+includes pauses; totals last until reset or exit. Rates use actual elapsed monotonic
+time. The next sample after any continuity break establishes a fresh baseline.
+
+Wayland delegates movement/resizing to the compositor and disables exact position
+restore, position lock and always-on-top. Tray and opacity support vary by desktop.
+See [platform limitations](docs/platform-support.md).
+
+## Packaging and license
+
+[Windows ZIP/NSIS](packaging/windows/README.md) and
+[Linux AppImage recipe](packaging/linux/build-appimage.sh) are supplied.
+The manually triggered release workflow builds candidates without publishing.
+MIT covers application source. Dynamic Qt and runtime dependencies carry separate
+obligations; read [third-party notices](THIRD_PARTY_NOTICES.md) before distribution.
+History, reports, alerts, quotas and stopwatch are planned for 1.0 after MVP validation.

@@ -1,0 +1,9 @@
+/build*/
+/.tools/
+/dist/
+/.cache/
+/docs/reference/local/
+*.user
+__pycache__/
+aqtinstall.log
+/NSISOutput.log
