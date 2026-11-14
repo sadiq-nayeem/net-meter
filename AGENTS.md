@@ -18,6 +18,8 @@ Read docs/implementation-plan.md and docs/architecture.md before changing behavi
 - Do not claim Linux desktop validation from offscreen tests or a Windows build.
 - Release 1.0 history/quotas/alerts are deferred until the MVP acceptance matrix passes.
 - Do not push or publish without explicit user authorization.
+- Commit tested changes at logical checkpoints. Keep generated binaries, local
+  tools and validation logs ignored; use Actions artifacts for build outputs.
 
 Use `cmake --preset debug`, `cmake --build --preset debug`, and
 `ctest --preset debug` with Qt on CMAKE_PREFIX_PATH. See README for Windows setup.

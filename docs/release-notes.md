@@ -5,8 +5,9 @@ accounting, monotonic and suspend-aware sampling, bounded gap-aware graph,
 graph/mini/vertical layouts, themes/preferences, session statistics, tray/fallback,
 single-instance activation and opt-in per-user login startup.
 
-Windows Debug/Release tests pass. Windows ZIP/NSIS candidates are built locally;
-no release is published. Linux core/provider objects cross-compile; full Linux
-builds, desktop validation and AppImage execution remain pending. Short-run Windows
+Windows MinGW/MSVC and Ubuntu Debug/Release builds/tests pass. Windows ZIP/NSIS
+candidates are built locally and in CI; no release is published. Native Linux
+desktop validation remains pending; the Linux AppImage builds and passes its
+packaged headless startup check. Short-run Windows
 working set (85.7 MiB peak) misses the 80 MiB target. See testing.md for acceptance
 results and limitations. History, reports, alerts and quotas remain deferred.

@@ -17,6 +17,14 @@ The runnable Windows candidate is `dist/NetMeter/bin/netmeter.exe`; ZIP and NSIS
 installer candidates are in `dist/`. They include the Qt runtime. Publication is
 still gated by the remaining validation and dependency audit.
 
+Linux x86-64 AppImage and Windows packages are also available as private
+[candidate workflow artifacts](https://github.com/sadiq-nayeem/net-meter/actions/runs/43609472484).
+The local Linux candidate is `dist/linux/NetMeter-x86_64.AppImage`, with a SHA256
+file alongside it. Generated packages and local tools are excluded from Git.
+After copying the AppImage to Linux, run `chmod +x NetMeter-x86_64.AppImage` and
+`./NetMeter-x86_64.AppImage`. Ubuntu builds/tests and packaged headless startup
+pass; native Wayland/X11 desktop validation remains pending.
+
 ## Build
 
 Requires CMake 3.24+, C++20 compiler and Qt 6.4+ Core, Gui, Widgets, Network and

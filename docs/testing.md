@@ -5,7 +5,8 @@
 Windows 11 x64 (kernel build 26300), Intel Core 7 150U, 12 logical processors,
 31.69 GiB RAM. Python 3.11.9, CMake 4.4.4, Ninja 1.13.2, Qt 6.8.3, MinGW GCC
 13.1.0. Tools are local under ignored .tools. Git was initialized in the empty
-workspace. No commit, push or publication was performed.
+workspace. The initial implementation was validated locally before the user
+authorized committing and pushing to the private GitHub repository.
 
 Dot-source scripts/dev-env.ps1, build Debug/Release presets and run CTest. Windows
 full suites require normal named-pipe permissions: the sandbox denied QLocalServer
@@ -13,14 +14,17 @@ listener creation, so they were run outside it. This was not bypassed by removin
 the single-instance check. Tests use temporary preferences and lock directories.
 Login startup was not enabled on the user's system.
 
-WSL/Linux is not installed. Hosted CI was not triggered: no remote was supplied,
-and pushing was not authorized. CI configuration is not evidence of CI success.
+WSL/Linux is not installed locally. Following push authorization, the private
+repository is https://github.com/sadiq-nayeem/net-meter. The first hosted CI run
+passed all four Windows/MSVC and Ubuntu Debug/Release jobs. The latest code commit
+594be81 also passed all four jobs:
+https://github.com/sadiq-nayeem/net-meter/actions/runs/43609467480
 
 ## Executed results
 
 | Check | Result | Evidence / limitation |
 |---|---|---|
-| Windows Debug and Release builds | Pass | CMake + MinGW, application and all test targets |
+| Windows Debug and Release builds | Pass | Local MinGW and hosted MSVC 2022; application and all test targets |
 | Debug and Release CTest | Pass | core, provider and UI suites; XML logs under build/{debug,release}/*-results.xml |
 | Rate/selection/session logic | Pass | Idle/burst/jitter, 64-bit boundaries, zero/backward time, decrease/reset/wrap, adapter switching, invalid/missing counters, disconnect/reconnect, pause/resume, reset, saturation |
 | Suspend timing | Pass, simulated | Excessive steady-time gap and boot-time/steady-time divergence; actual suspend hardware test pending |
@@ -33,10 +37,10 @@ and pushing was not authorized. CI configuration is not evidence of CI success.
 | Visual captures | Pass | Inspected light/dark graph, mini, vertical, settings and session-statistics PNGs in build/validation at 125% desktop scaling |
 | Native mouse/tray interaction | Pending | Computer-use app access approval timed out; Qt tests/captures do not prove native drag/resize/tray behavior |
 | Linux core/provider compilation | Pass, cross-target only | Verified official Zig 0.14.1; all four core units and LinuxNetworkProvider.cpp compile to Linux x86-64 objects without warnings |
-| Full Linux app / CTest | Pending | Ubuntu CI configured; object compilation does not prove Qt linking/runtime |
+| Full Linux app / CTest | Pass | Hosted Ubuntu 24.04 Debug/Release builds, all CTest suites and offscreen application startup checks |
 | X11 / Wayland / GNOME / KDE | Pending | Capability gating implemented; no local compositor |
 | Windows packaging | Pass | CPack ZIP, NSIS 3.13 installer and SHA256 candidates; installer not installed on user's system |
-| Linux AppImage | Pending | Pinned tools, checksum-verifying fetch script, AppDir recipe and manual workflow; not executed locally |
+| Linux AppImage | Pass, headless startup | Built on Ubuntu 24.04 with X11/offscreen/Wayland client plugins; packaged startup check passes; compositor interactions pending |
 | Login startup | Pending | Run/XDG implementation, AppImage outer path handling; integration not enabled on user's system |
 | Hardware / extended run | Pending | Ethernet/VPN, physical disconnect, actual suspend, monitor unplug and long runtime |
 
@@ -59,6 +63,25 @@ SHA256 values match their checksum files; the ZIP contains its required Qt DLLs,
 qwindows plugin and LGPL text. The extracted ZIP app launched and exited normally
 with development Qt removed from PATH. Python validation/packaging scripts parse
 successfully; source/test/config trailing-whitespace checks found no issues.
+
+## Hosted candidate packaging follow-up
+
+Commit 594be81 passed the complete Ubuntu/Windows Debug/Release CI matrix and
+both candidate packaging jobs:
+https://github.com/sadiq-nayeem/net-meter/actions/runs/43609472484
+
+The first AppImage built but failed packaged startup because linuxdeploy included
+only xcb. The fix explicitly adds offscreen and Wayland platform plugins plus
+Wayland client integration plugins and their dependencies. The corrected AppImage
+passes `QT_QPA_PLATFORM=offscreen APPIMAGE_EXTRACT_AND_RUN=1 ... --smoke-test` on
+Ubuntu 24.04. The Linux artifact is available in that run and copied locally under
+dist/linux with a verified SHA256. This proves packaged startup, not actual
+GNOME/KDE/X11/Wayland desktop behavior. No GitHub release was published.
+
+Verified local AppImage: 35,678,712 bytes; SHA256
+`a16ceaa12deca4d09b35c2a63a7714fa0236093a548b24baa2e236a3273d3bb5`.
+ELF x86-64 and AppImage type-2 headers were checked after download. The local
+checksum file uses a portable filename for `sha256sum -c` on Linux.
 
 ## Windows counter comparison
 
@@ -94,8 +117,8 @@ running; this is an observational short run, not a controlled benchmark.
 
 ## Release gate
 
-This is a functional Windows candidate, not a fully validated 0.1 release. Run
-hosted Windows/MSVC and Ubuntu builds, real desktop/tray/window/login behavior,
-hardware transitions and extended runtime. Profile the memory miss. Complete the
+This is a candidate, not a fully validated 0.1 release. Hosted Windows/MSVC and
+Ubuntu builds/tests pass. Test real desktop/tray/window/login behavior, hardware
+transitions and extended runtime. Profile the memory miss. Complete the
 exact Qt/runtime/plugin license inventory and corresponding-source provision
 before distributing. Only then accept the MVP and proceed to history/reports/alerts.

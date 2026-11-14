@@ -4,7 +4,7 @@
 |---|---|---|
 | Windows 11 x64 | IP Helper, per-user Run key, tray, native system drag/resize, topmost | Builds/tests, real-data captures, OS comparison and packaged startup pass; native interactions pending |
 | Windows 10 x64 | Same code; selected Qt/toolchain support required | Not validated |
-| Ubuntu 24.04 x64 X11 | rtnetlink, XDG autostart, tray when supplied by desktop, WM topmost hints | Core/provider Linux objects compile; full Qt build/CI and desktop unvalidated |
+| Ubuntu 24.04 x64 X11 | rtnetlink, XDG autostart, tray when supplied by desktop, WM topmost hints | Full Debug/Release builds, live provider/CTest and offscreen startup pass; actual desktop unvalidated |
 | Ubuntu Wayland | rtnetlink; compositor-driven drag/resize; saved size only | No local Wayland compositor |
 | KDE / GNOME | Tray support depends on desktop/extensions; visible fallback always available | Manual desktop tests pending |
 
