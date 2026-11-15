@@ -20,7 +20,7 @@ date/interface filters, history CSV, recording controls, and 30–1095-day reten
 Recording begins with this version and cannot reconstruct older NetMeter sessions.
 
 Version 0.1.2 fixes costly Windows menu-font fallback; the measured default-meter
-working set is about 45 MiB on the test machine. See the validation log for scope.
+working set was about 45 MiB on the test machine. The 0.3.0 default-meter check is 45.88–46.11 MiB; see the validation log for scope.
 
 The ordered [feature roadmap](docs/roadmap.md) includes saved daily/monthly history
 and per-application usage statistics. Outstanding platform and distribution checks remain release gates.
@@ -48,7 +48,7 @@ validation and dependency audit. The older application folders are preserved.
 Exit a running older version before launching the new build; single-instance activation otherwise shows the existing process.
 
 Updated Linux x86-64 AppImage and Windows packages are built as private
-[candidate workflow artifacts](https://github.com/sadiq-nayeem/net-meter/actions/workflows/release.yml).
+[candidate workflow artifacts](https://github.com/sadiq-nayeem/net-meter/actions/runs/43720735081).
 The Linux 0.3.0 candidate is kept in `dist/linux/0.3.0/`, with its SHA256 file. Generated packages and local tools are excluded from Git.
 After copying the AppImage to Linux, run `chmod +x NetMeter-x86_64.AppImage` and
 `./NetMeter-x86_64.AppImage`. Ubuntu builds/tests and packaged headless startup

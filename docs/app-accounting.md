@@ -18,7 +18,7 @@ Systems without polkit can use normal monitoring and saved history.
 Windows uses a private real-time system ETW session with TCP/IP metadata. TDH
 decodes event PID, size and local address, not the callback worker PID. Process
 creation times protect against PID reuse. Address matching limits accounting to
-the selected interface. Administrator / system profiling permission is normally
+the selected interface. Ambiguous addresses present on multiple interfaces are excluded rather than aggregated. Administrator / system profiling permission is normally
 required. Windows 10/11 are the intended targets.
 
 Linux uses independently written cgroup v2 BPF socket-create and ingress/egress

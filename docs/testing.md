@@ -1,5 +1,64 @@
 # Validation log — 2026-11-14
 
+## 0.3.0 final candidate — 2026-11-15
+
+Feature implementation at **70e3456** is validated by hosted run
+[43720733775](https://github.com/sadiq-nayeem/net-meter/actions/runs/43720733775):
+Windows/MSVC and Ubuntu Debug/Release all pass. Required Windows ETW JUnit checks
+report **6 cases, 0 failures, 0 skips**; Linux's privileged cgroup-BPF test likewise
+passes TCP/UDP over IPv4/IPv6, including attribution to the test executable.
+Authenticated helper rejection/shutdown, independent history consumers, exact
+app-history scope, weekly/year boundaries, quota integer thresholds, persisted
+daily/monthly/quota warnings, deferred UI and stopwatch isolation are covered.
+
+Local final Windows MinGW/Qt 6.8.3 Debug and Release both pass **11/11 CTest
+entries**, in 25.99 and 20.89 seconds respectively. Each has 101 Qt cases: 97 pass
+and four live ETW rows explicitly skip because the local token lacks permission;
+the two standalone startup checks also pass. Hosted required-mode native tests,
+rather than these local skips, establish actual collection on the CI hosts.
+
+[Candidate run 43720735081](https://github.com/sadiq-nayeem/net-meter/actions/runs/43720735081)
+passes both Windows and Linux packaging, including the native window tests that
+failed in the superseded candidate run below. No test was disabled. The Linux
+AppImage contains libbpf/libelf and Qt SQLite, passes packaged offscreen startup
+and schema verification, and has been downloaded and checksum/ZIP-CRC verified.
+
+Local outputs (generated/ignored):
+
+- `dist/NetMeter-0.3.0/bin/netmeter.exe`, SHA256
+  `aab692410c71906c41f076c8be6e513ee463aa0cc512906d1bf98f8dcce5c8f1`.
+- `dist/NetMeter-0.3.0-win64.zip`, 16,914,793 bytes, SHA256
+  `83aaf8d0b6300ad24e886248e1cf070c90a251f531b56deef6c82f24423df04c`.
+- `dist/NetMeter-0.3.0-win64.exe` (NSIS), 13,424,553 bytes, SHA256
+  `f3071c2fc7bddc69dd039b0b89a9a418be2c9ecb1884876771a01c6b00ba56c7`.
+- `dist/linux/0.3.0/NetMeter-x86_64.AppImage`, 36,997,624 bytes, SHA256
+  `ebb4fe2f63482dbdcbd5d28381a6df09518d03ae13f3db50e30c140e2f3f5d77`.
+  Artifact 14164826136, linux-staged-candidate. The adjacent local checksum file
+  uses the portable basename instead of the build runner's absolute path.
+
+All five new Windows pages were captured from the final deployed executable using
+its bundled Qt, with development search paths removed. Images are under ignored
+`build/validation-v030/final/`; actual provider data was used, without seeded UI
+data. ZIP CRC, package SHA256 and clean-path extracted-ZIP startup pass. The NSIS
+installer was generated, not installed. Older version folders and the user's
+running app were preserved.
+
+Final default-meter resource check on this Windows host (12 logical processors,
+31.69 GiB RAM), exact deployed hash above, 5-second warmup / 30-second measurement:
+**45.88–46.11 MiB working set**, 13.18–13.45 MiB private commit, 0.265625 process
+CPU seconds = **0.8854% of one logical processor / 0.07378% of the machine**.
+Normal exit and capture passed without development Qt paths. Statistics was not
+opened, app collection and background alerts/quotas were off; opening the larger
+window or enabling collectors has a different resource scope. This restores the
+short-run default-meter target, not extended-runtime or every-workflow acceptance.
+
+Remaining release gates: actual Linux Wayland/X11 desktop and permission-dialog
+interaction, native hardware/VPN/suspend transitions, extended runs and exact
+dependency/source-provision audit. App accounting has documented attribution
+limits; unavailable collection is not measured zero. No Linux desktop validation
+or public release is claimed from CI/headless tests. The requested roadmap
+features are implemented for both platforms; these validation gates remain open.
+
 ## 0.3.0 feature checkpoint — 2026-11-15
 
 Added optional Windows ETW/Linux cgroup-BPF application accounting, separate saved

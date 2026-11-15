@@ -7,9 +7,9 @@ tests, recorded results, and relevant packaged output agree. Session statistics 
 |---|---|---|---|
 | 1 | Lightweight, reliable MVP | In progress | 0.1.2 short-run meter memory target passes after the menu-font fix; finish desktop, hardware, extended-run, and dependency checks in the implementation plan. Keep unvalidated platforms explicit. |
 | 2 | Saved daily and monthly statistics | Implemented and validated in 0.2.0 | Store accepted byte deltas in SQLite; survive restarts; show daily/monthly download, upload and combined totals, charts, date ranges and per-interface filtering; export CSV; provide bounded retention and visible storage errors. |
-| 3 | Per-application usage, like Android | Implemented in 0.3.0; final candidate checks in progress | An Apps page with application identity, current download/upload rates, session/day/month totals and sorting. Validate Windows first, then implement a separate Linux collector; show unavailable capabilities honestly. |
-| 4 | Billing cycles, quotas and alerts | Implemented in 0.3.0; final candidate checks in progress | Configurable cycle dates, usage thresholds, notifications without duplication, and tests around boundary/reset conditions. Requires persistent history. |
-| 5 | Reports and stopwatch | Implemented in 0.3.0; final candidate checks in progress | Date-range reports and separately resettable timed measurements, with export and clear scope. |
+| 3 | Per-application usage, like Android | Implemented and automatically validated in 0.3.0 | An Apps page with application identity, current download/upload rates, session/day/month totals and sorting. Validate Windows first, then implement a separate Linux collector; show unavailable capabilities honestly. |
+| 4 | Billing cycles, quotas and alerts | Implemented and automatically validated in 0.3.0 | Configurable cycle dates, usage thresholds, notifications without duplication, and tests around boundary/reset conditions. Requires persistent history. |
+| 5 | Reports and stopwatch | Implemented and automatically validated in 0.3.0 | Date-range reports and separately resettable timed measurements, with export and clear scope. |
 
 ## Saved history requirements
 
@@ -56,3 +56,11 @@ initial Windows/MSVC and Ubuntu Debug/Release CI run 43718611786 passed, includi
 required privileged ETW/eBPF TCP/UDP IPv4/IPv6 attribution checks. Final helper,
 threshold persistence, weekly grouping and package checks are recorded in
 [testing.md](testing.md). Native desktop/hardware and publication gates remain.
+
+
+Final 0.3.0 code checkpoint: 70e3456. Hosted Windows/MSVC and Ubuntu Debug/Release
+run 43720733775 passes, including mandatory native collector checks. Candidate
+run 43720735081 passes both platforms, and the Linux AppImage is saved locally in
+`dist/linux/0.3.0`. Windows ZIP/NSIS and Linux AppImage hashes and actual resource
+measurements are recorded in testing.md. The five requested feature slices are
+implemented; the separate native desktop/hardware/distribution gates stay open.
