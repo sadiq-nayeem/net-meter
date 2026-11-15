@@ -43,7 +43,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build qt6-base-dev qt6-base-dev-tools qt6-wayland libgl1-mesa-dev libxkbcommon-dev patchelf
+          sudo apt-get install -y ninja-build qt6-base-dev qt6-base-dev-tools qt6-wayland libqt6sql6-sqlite libgl1-mesa-dev libxkbcommon-dev patchelf
       - name: Build and test
         run: |
           cmake --preset release
@@ -59,7 +59,8 @@ jobs:
           . build/appimage-tools/env.sh
           export QMAKE="$(command -v qmake6)"
           bash packaging/linux/build-appimage.sh
-          QT_QPA_PLATFORM=offscreen APPIMAGE_EXTRACT_AND_RUN=1 build/NetMeter-x86_64.AppImage --smoke-test
+          QT_QPA_PLATFORM=offscreen APPIMAGE_EXTRACT_AND_RUN=1 build/NetMeter-x86_64.AppImage --smoke-test --data-dir "$PWD/build/packaged-smoke-profile"
+          python3 -c 'import sqlite3; c=sqlite3.connect("build/packaged-smoke-profile/history.sqlite"); assert c.execute("PRAGMA user_version").fetchone()[0] == 1; c.close()'
       - uses: actions/upload-artifact@v4
         with:
           name: linux-staged-candidate

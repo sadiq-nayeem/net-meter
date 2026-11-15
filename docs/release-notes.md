@@ -1,5 +1,19 @@
 # NetMeter candidates
 
+## 0.2.0 saved usage history
+
+- Added Statistics → Saved history: daily/monthly grouping, local calendar dates,
+  interface/date filters, recorded-traffic charts, measured coverage and exact CSV.
+- Saved usage survives restarts; session reset preserves history. Recording and
+  retention controls are separate from an explicitly confirmed clear-history action.
+- Bounded SQLite storage runs on its own thread, with exact integer bytes, atomic
+  retry protection and a normal-exit flush. Missing data and storage errors remain
+  visible. Calendar allocation uses sampler timestamps and flags clock adjustments.
+- Includes the Qt SQLite driver in portable packages. Older session-only versions
+  leave the new database alone; unsupported future schemas are not overwritten.
+- History starts with this version. Per-app accounting is next and is not included.
+  Remaining desktop/hardware/license checks still gate public release.
+
 ## 0.1.2 MVP performance update
 
 - Avoided a costly Windows font fallback triggered by the meter menu glyph. The

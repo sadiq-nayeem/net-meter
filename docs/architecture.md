@@ -42,9 +42,31 @@ complete. Statistics keeps collecting bounded recent data while hidden. Resettin
 the session clears its graph and activity via the normalized session start epoch.
 CSV contains exact integer session bytes, rates in B/s and UTC sample timestamps;
 system counters are separately labeled in the UI and never silently counted.
-Future SQLite history must use wall-clock bucket timestamps alongside interface
-identity, epoch and accepted deltas, transaction batches on a separate worker,
-bounded retention and migrations. Raw infinite high-frequency storage is excluded.
+Saved history uses HistoryService/HistoryWorker and a Qt SQL SQLite connection
+created, used and destroyed on a dedicated thread. Widgets consume HistoryResult
+aggregates. A coalescing mailbox holds at most 4096 accepted intervals and one
+pending query; no SQL runs under the GUI thread or sampler. Writes batch every five
+seconds and flush on normal shutdown. One transaction token protects ordered retry
+of an in-flight batch. Failure/backpressure is visible on the meter, tray tooltip
+and Saved history page. Recovered queue loss is recorded in database metadata.
+
+The sampler stamps normalized updates with UTC observation time before GUI delivery;
+wall time never drives rates. HistoryStore schema 1 holds UTC minute/interface buckets and metadata. Byte values
+are exact unsigned decimal text; additions saturate visibly instead of wrapping.
+The core remains the sole owner of baseline/epoch continuity: persistence adds only
+accepted deltas and never subtracts counters. Time at minute/day boundaries is
+allocated proportionally with integer conservation. Local daily/monthly views
+regroup UTC minutes using the current system timezone, including DST; clock jumps
+are flagged. Missing periods remain unrecorded, distinct from measured idle zero.
+
+Default retention is 365 days (30–1095 configurable), with a one-million bucket cap
+and a 256 MiB SQLite page quota plus WAL overhead. Retention follows the device UTC
+clock. History queries span at most three years, interface choices are limited to
+256 most recently observed identities, and output rows are bounded by the date
+range. Session reset preserves history. Explicit history clearing is confirmed and
+resumes recording at a complete interval. Unsupported schemas fail visibly without
+replacing existing tables; older session-only binaries ignore the new database.
+See decisions/0003-saved-history.md for durability and rollback limits.
 
 Single-instance activation uses a per-user local server and a lock. The primary
 process owns the lock and removes stale endpoints only while holding it. Secondary

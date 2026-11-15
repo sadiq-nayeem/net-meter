@@ -3,9 +3,18 @@
 NetMeter source is MIT licensed. Its logo and UI assets were created independently.
 No DU Meter code, assets, screenshots or executables are included or required.
 
-Qt Core, Gui, Widgets and Network are dynamically linked. Qt Test is used only in
+Qt Core, Gui, Widgets, Network and SQL are dynamically linked. Qt Test is used only in
 development. These modules are available under LGPLv3 / GPL alternatives or a
 commercial license; check the exact build and bundled third-party components.
+
+Saved history adds the QSQLITE plugin. It contains SQLite, whose authors disclaim
+copyright; Qt's attribution identifies the embedded source under
+qtbase/src/3rdparty/sqlite. The exact runtime version is logged by the history test.
+See https://doc.qt.io/qt-6.8/qtsql-attribution-sqlite.html and
+https://www.sqlite.org/copyright.html. The Qt SQL/plugin wrapper retains Qt's own
+licensing obligations. Deployment checks require the SQLite driver; unused remote
+database drivers are excluded from the reference Windows package. The complete
+dependency/source audit described below remains a publication gate.
 The application license does not replace Qt's license or permit removing notices.
 
 Before distributing a binary, include the exact dependency copyright/license

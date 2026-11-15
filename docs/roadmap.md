@@ -1,14 +1,13 @@
 # Feature roadmap
 
 Work proceeds in this order. A feature is complete only when its implementation,
-tests, recorded results, and relevant packaged output agree. Existing statistics
-remain session-only until persistent history is delivered.
+tests, recorded results, and relevant packaged output agree. Session statistics remain in memory; saved usage history is a separate view.
 
 | Order | Feature | Status | Acceptance |
 |---|---|---|---|
 | 1 | Lightweight, reliable MVP | In progress | 0.1.2 short-run meter memory target passes after the menu-font fix; finish desktop, hardware, extended-run, and dependency checks in the implementation plan. Keep unvalidated platforms explicit. |
-| 2 | Saved daily and monthly statistics | Planned; depends on MVP acceptance | Store accepted byte deltas in SQLite; survive restarts; show daily/monthly download, upload and combined totals, charts, date ranges and per-interface filtering; export CSV; provide bounded retention and visible storage errors. |
-| 3 | Per-application usage, like Android | Planned; depends on validated collection design and saved history | An Apps page with application identity, current download/upload rates, session/day/month totals and sorting. Validate Windows first, then implement a separate Linux collector; show unavailable capabilities honestly. |
+| 2 | Saved daily and monthly statistics | Implemented in 0.2.0; validation in progress | Store accepted byte deltas in SQLite; survive restarts; show daily/monthly download, upload and combined totals, charts, date ranges and per-interface filtering; export CSV; provide bounded retention and visible storage errors. |
+| 3 | Per-application usage, like Android | Next; requires validated collection design | An Apps page with application identity, current download/upload rates, session/day/month totals and sorting. Validate Windows first, then implement a separate Linux collector; show unavailable capabilities honestly. |
 | 4 | Billing cycles, quotas and alerts | Planned | Configurable cycle dates, usage thresholds, notifications without duplication, and tests around boundary/reset conditions. Requires persistent history. |
 | 5 | Reports and stopwatch | Planned | Date-range reports and separately resettable timed measurements, with export and clear scope. |
 
@@ -17,9 +16,9 @@ remain session-only until persistent history is delivered.
 - Persist only accepted, measured traffic from the selected interface. Pauses,
   resets, suspend/resume, missing samples and interface changes must not introduce
   fabricated bytes or double counting.
-- Record UTC observation intervals and interface/continuity identity. Define local
-  day/month boundaries and timezone/DST/clock-change behavior before the schema is
-  finalized. Test midnight, month/year changes, leap days and restarts.
+- Record UTC observation intervals and interface identity; preserve core continuity barriers by storing accepted deltas only. Define local
+  day/month boundaries using the query timezone, including DST; flag clock changes.
+  Midnight, month/year changes, leap days and restarts have deterministic coverage.
 - Batch database work on a dedicated worker; keep the GUI and sampler responsive.
   Bound queues and retention. Make failed writes, unavailable history and schema
   incompatibilities visible; never silently discard or relabel missing coverage.
@@ -43,6 +42,10 @@ remain session-only until persistent history is delivered.
 - Only save per-app history once application identity and accounting are validated.
   Disabled/unavailable collection must not look like measured zero traffic.
 
-This roadmap does not waive the MVP gate in AGENTS.md or authorize publication.
+The user accepted the working Windows build for continued feature development on
+2026-11-15 and requested sequential implementation. ADR 0003 records advancement
+to history development while preserving outstanding platform/distribution checks
+as release gates. No unperformed check is marked passed and publication remains
+separately authorized.
 The detailed acceptance matrix and actual outcomes remain in
 [implementation-plan.md](implementation-plan.md) and [testing.md](testing.md).

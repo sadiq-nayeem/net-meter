@@ -4,9 +4,11 @@
 
 Deliver Release 0.1: a real-counter floating meter using one shared core and Qt UI,
 Windows/Linux adapters, deterministic tests, CI, and reproducible packaging recipes.
-No history database, reports, alerts, quotas, per-process attribution, or background
-service until the mandatory MVP is functional and validated. Shipping is gated by
-the acceptance matrix below; implementation alone does not constitute validation.
+Original MVP sequencing deferred history and later features until acceptance.
+On 2026-11-15 the user reported the Windows build working and requested remaining
+features sequentially. ADR 0003 records proceeding with history development while
+outstanding cross-platform/hardware/distribution checks remain release gates.
+Implementation alone does not constitute completed platform validation.
 
 ## Initial audit (2026-11-14)
 
@@ -21,12 +23,10 @@ remain ignored and are unnecessary when using an existing compatible toolchain.
 ## Phases and dependencies
 
 The ordered feature list and acceptance criteria live in [roadmap.md](roadmap.md).
-The requested saved daily/monthly statistics and per-application usage are both
-planned, following the MVP acceptance gate. The 0.1.2 checkpoint resolves the
-observed default-meter memory miss and passes the complete hosted Windows/Linux
-Debug/Release matrix. Native desktop/hardware and extended-run acceptance remain
-next, before introducing a history database or per-application collector.
-
+Saved daily/monthly statistics are implemented in 0.2.0 and undergoing final
+packaged/cross-platform verification. Per-application usage follows as its own
+collector milestone. User Windows acceptance is recorded as feedback, not proof
+of detailed Linux/hardware checks. The 0.1.2 memory fix remains in place.
 ### Requested follow-up: Windows usability (2026-11-15)
 
 Implemented: recoverable click-through, a full Statistics window, accepted-duration
@@ -49,7 +49,7 @@ and Linux candidate workflow also passes, including packaged Linux headless star
 | 4 Meter UI | Complete | ui/{MeterWindow,TrafficGraph}; storage/Settings | All layouts captured with real data; themes/settings; gap rendering and layout tests pass | Native desktop interaction and DPI matrix beyond 125% remain in Phase 6 |
 | 5 Desktop integration | In progress | ui/{SettingsDialog,TrayController,SingleInstance,StatisticsWindow}; platform desktop integration | Two-process activation, recovery, tray menu signals/fallback pass; autostart implemented | Login startup, native tray/window interaction and Linux compositor tests pending |
 | 6 MVP validation | In progress | tests; scripts/validate-runtime.py; docs/testing.md | Windows CTest, OS comparison and short resource measurements pass/recorded | Linux/hardware/extended runtime pending; 0.1.2 short-run meter memory target passes |
-| 7 History | Not started | Future storage/history | SQLite buckets, per-interface epochs, retention/migrations | MVP validation complete |
+| 7 History | Implemented; validation in progress | storage/{HistoryTypes,HistoryStore,HistoryService}; ui/HistoryPage; tests/storage | Exact accepted deltas, UTC/calendar grouping, retention/caps, thread ownership, retries, restart and error visibility | ADR 0003; platform/distribution release gates remain |
 | 8 Reports/alerts/stopwatch | Not started | Future reports/alerts | CSV, charts, quota cycles, deduplication, stopwatch tests | History schema and MVP validation |
 | 9 Packaging | In progress | packaging; release workflow | Windows ZIP/NSIS and Linux AppImage generated in CI; packaged Linux startup passes; SHA256/license texts included | Exact dependency/source-provision audit and native desktop acceptance remain publication gates |
 
@@ -107,4 +107,16 @@ behavior distinct from deterministic and headless validation.
 Release 0.1 is **not fully accepted**. The user authorized a push to the private
 repository https://github.com/sadiq-nayeem/net-meter; hosted CI now passes. Next:
 real Linux/Windows desktop/hardware tests and the exact dependency/source audit
-before publication. Phases 7–8 remain deferred until the MVP gate passes.
+before publication. Saved history proceeds under the latest user direction (ADR 0003); per-app collection is next, with quotas/alerts/stopwatch still planned.
+
+### Saved history milestone — 2026-11-15
+
+The user reports the Windows build working and requests sequential feature
+implementation. Added normal daily/monthly saved usage, date/interface filtering,
+coverage, chart/CSV, local recording controls, retention and separate history clear.
+Qt SQL/SQLite runs on a dedicated worker with a bounded mailbox and exact unsigned
+byte storage. Sampler-owned UTC timestamps survive GUI delivery delays. Session
+reset never erases saved data. Compatibility and failure tests cover schema guards,
+atomic retries, limits, clock changes, DST/leap/year boundaries and normal-exit flush.
+See docs/testing.md for the actual final results; no Linux compositor acceptance
+or publication is inferred from these changes.

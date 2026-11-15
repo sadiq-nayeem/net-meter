@@ -18,6 +18,7 @@ public:
     QMenu* menu() const { return menu_; }
     void refresh(const AppSettings& settings, const MonitorUpdate& update, bool visible, bool paused);
     static QIcon applicationIcon();
+    void setHistoryWarning(QString warning) { historyWarning_ = std::move(warning); }
 signals:
     void toggleVisibleRequested();
     void modeRequested(netmeter::DisplayMode mode);
@@ -41,6 +42,7 @@ private:
     QList<QAction*> modes_;
     AppSettings settings_;
     MonitorUpdate latest_;
+    QString historyWarning_;
     bool available_;
 };
 } // namespace netmeter

@@ -39,6 +39,7 @@ private slots:
         QTest::newRow("overview") << QString("statistics");
         QTest::newRow("interfaces") << QString("interfaces");
         QTest::newRow("activity") << QString("activity");
+        QTest::newRow("history") << QString("history");
     }
     void statisticsCaptureExitsNormally() {
         QFETCH(QString, view);

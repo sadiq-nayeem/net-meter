@@ -6,9 +6,11 @@
 #include "ui/TrafficGraph.h"
 #include "ui/TrayController.h"
 #include "ui/StatisticsWindow.h"
+#include "ui/HistoryPage.h"
 #include "ui/Theme.h"
 #include "platform/DesktopIntegration.h"
 #include <QComboBox>
+#include <QDateEdit>
 #include <QAction>
 #include <QImage>
 #include <QFrame>
@@ -26,6 +28,7 @@
 #include <QTableWidget>
 #include <QCheckBox>
 #include <QtTest>
+#include <limits>
 
 using namespace netmeter;
 class FakeProvider : public INetworkProvider {
@@ -63,6 +66,7 @@ private slots:
         settings.clickThrough = true;
         settings.statisticsGeometry = QByteArray("geometry-roundtrip");
         settings.statisticsSize = QSize(1000, 700);
+        settings.historyEnabled = false; settings.historyRetentionDays = 90;
         settings.save(disk);
         const auto loaded = AppSettings::load(disk);
         QCOMPARE(loaded.adapterId, settings.adapterId);
@@ -73,13 +77,16 @@ private slots:
         QVERIFY(loaded.clickThrough);
         QCOMPARE(loaded.statisticsGeometry, settings.statisticsGeometry);
         QCOMPARE(loaded.statisticsSize, settings.statisticsSize);
+        QVERIFY(!loaded.historyEnabled); QCOMPARE(loaded.historyRetentionDays, 90);
         disk.setValue("v1/network/intervalMs", -500);
         disk.setValue("v1/appearance/opacity", "nan");
         disk.setValue("v1/appearance/downloadColor", "invalid");
+        disk.setValue("v1/history/retentionDays", 99999);
         const auto sanitized = AppSettings::load(disk);
         QCOMPARE(sanitized.intervalMs, 500);
         QVERIFY(sanitized.opacity >= 0.3);
         QVERIFY(sanitized.downloadColor.isValid());
+        QCOMPARE(sanitized.historyRetentionDays, 1095);
     }
     void explicitThemesOverrideDarkSystemAndSwitchBothWindows() {
         const auto original = QApplication::palette();
@@ -242,6 +249,7 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(updates.size() >= 2, 3000);
         auto update = qvariant_cast<MonitorUpdate>(updates.last().at(0));
         QVERIFY(update.sample.valid());
+        QVERIFY(update.observedUtc.has_value());
         QMetaObject::invokeMethod(sampler, [sampler] { sampler->setPaused(true); }, Qt::QueuedConnection);
         QTRY_VERIFY_WITH_TIMEOUT(qvariant_cast<MonitorUpdate>(updates.last().at(0)).sample.state == SampleState::Paused, 2000);
         const auto downloaded = qvariant_cast<MonitorUpdate>(updates.last().at(0)).session.downloaded;
@@ -392,6 +400,47 @@ private slots:
         }
         QCOMPARE(window.activityCount(), std::size_t(120));
         QVERIFY(window.findChild<TrafficGraph*>()->buffer().samples().size() <= 1802);
+    }
+    void savedHistoryCalendarCsvAndMissingCoverage() {
+        HistoryPage page;
+        page.findChild<QDateEdit*>("historyFrom")->setDate(QDate(2024, 3, 10));
+        page.findChild<QDateEdit*>("historyThrough")->setDate(QDate(2024, 3, 11));
+        QSignalSpy requests(&page, &HistoryPage::queryRequested); page.reload();
+        HistoryResult result; result.query = qvariant_cast<HistoryQuery>(requests.last().first());
+        result.query.zone = QTimeZone("America/New_York");
+        result.rows.push_back({QDate(2024, 3, 10), std::numeric_limits<std::uint64_t>::max(), 1, 23 * 3600 * qint64(1000), false, false});
+        result.interfaces.push_back({"=2+2", "Quoted, \"adapter\""});
+        page.receive(result);
+        auto* table = page.findChild<QTableWidget*>("historyTable"); QCOMPARE(table->rowCount(), 2);
+        QCOMPARE(table->item(1, 5)->text(), QString("100.00%"));
+        QCOMPARE(table->item(0, 4)->text(), QString("No saved samples"));
+        const auto csv = page.csvSnapshot(); QVERIFY(csv.contains("18446744073709551615")); QVERIFY(csv.contains("Not recorded"));
+        auto* interfaces = page.findChild<QComboBox*>("historyInterface"); interfaces->setCurrentIndex(1);
+        QVERIFY(page.csvSnapshot().isEmpty()); // Never export stale data while a new filter is loading.
+        result.query = qvariant_cast<HistoryQuery>(requests.last().first()); result.query.zone = QTimeZone("America/New_York");
+        page.receive(result); QVERIFY(page.csvSnapshot().contains("\"'=2+2\""));
+        page.reload(); const auto latest = qvariant_cast<HistoryQuery>(requests.last().first());
+        page.receive(result); QVERIFY(page.csvSnapshot().isEmpty()); // Stale response ignored.
+        result.query = latest; result.error = "Storage unavailable"; page.receive(result);
+        QCOMPARE(table->rowCount(), 0); QVERIFY(page.csvSnapshot().isEmpty());
+        QVERIFY(page.findChild<QLabel*>("historyNotice")->text().contains("Storage unavailable"));
+        page.setMonthly(true); result = {}; result.query = qvariant_cast<HistoryQuery>(requests.last().first());
+        QVERIFY(result.query.monthly);
+        result.rows.push_back({QDate(2024, 3, 1), 100, 50, 1000, false, false}); page.receive(result);
+        QCOMPARE(table->rowCount(), 1); QCOMPARE(table->item(0, 0)->text(), QString("2024-03"));
+    }
+    void historyControlsAndStorageErrorsAreVisible() {
+        HistoryPage page; QSignalSpy preferences(&page, &HistoryPage::preferencesRequested);
+        page.setPreferences(false, 60); QCOMPARE(preferences.size(), 0);
+        page.findChild<QCheckBox*>("historyEnabled")->setChecked(true);
+        QCOMPARE(preferences.size(), 1); QVERIFY(preferences.last()[0].toBool()); QCOMPARE(preferences.last()[1].toInt(), 60);
+        HistoryStatus status; status.error = "Database full"; status.dropped = 4; page.setStatus(status);
+        QVERIFY(page.findChild<QLabel*>("historyStatus")->text().contains("Database full"));
+        QVERIFY(page.findChild<QLabel*>("historyStatus")->text().contains("4 intervals"));
+        MeterWindow meter; meter.applySettings({}, false); meter.setHistoryWarning(status.error);
+        QVERIFY(meter.findChild<QLabel*>("connectionStatus")->text().startsWith("History needs attention"));
+        QVERIFY(meter.toolTip().contains("Database full"));
+        meter.setHistoryWarning({}); QVERIFY(!meter.toolTip().contains("Database full"));
     }
 };
 int main(int argc, char** argv) {

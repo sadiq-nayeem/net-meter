@@ -1,6 +1,8 @@
 #include "core/TrafficSampler.h"
 #include "platform/DesktopIntegration.h"
 #include "storage/Settings.h"
+#include "storage/HistoryService.h"
+#include "ui/HistoryPage.h"
 #include "ui/MeterWindow.h"
 #include "ui/StatisticsWindow.h"
 #include "ui/SettingsDialog.h"
@@ -12,6 +14,7 @@
 #include <QCommandLineParser>
 #include <QMessageBox>
 #include <QSettings>
+#include <QStandardPaths>
 #include <QStyle>
 #include <QStyleHints>
 #include <QThread>
@@ -23,7 +26,7 @@ int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
     app.setApplicationName("NetMeter");
     app.setOrganizationName("NetMeter");
-    app.setApplicationVersion("0.1.2");
+    app.setApplicationVersion("0.2.0");
     app.setWindowIcon(netmeter::TrayController::applicationIcon());
     app.setQuitOnLastWindowClosed(false);
     QCommandLineParser parser;
@@ -34,7 +37,7 @@ int main(int argc, char* argv[]) {
     parser.addOption({"data-dir", "Use this directory for portable preferences and instance state.", "directory"});
     parser.addOption({"screenshot", "Save the actual meter after warmup, then exit (validation only).", "file"});
     parser.addOption({"capture-delay", "Delay before a validation capture, in milliseconds.", "milliseconds", "3500"});
-    parser.addOption({"capture-view", "Validation view: meter, settings, statistics, interfaces or activity.", "view", "meter"});
+    parser.addOption({"capture-view", "Validation view: meter, settings, statistics, interfaces, activity, history or history-monthly.", "view", "meter"});
     parser.process(app);
     const bool captureRequested = parser.isSet("screenshot");
     if (captureRequested) qInfo("Validation: application initialized");
@@ -83,6 +86,24 @@ int main(int argc, char* argv[]) {
         settings.sizes[static_cast<int>(settings.mode)] = meter.size();
     };
     const auto refreshTray = [&] { tray.refresh(settings, latest, meter.isVisible(), paused); };
+    const auto historyDirectory = dataDirectory.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) : dataDirectory;
+    netmeter::HistoryService history(historyDirectory + "/history.sqlite", settings.historyEnabled, settings.historyRetentionDays);
+    QObject::connect(statistics.historyPage(), &netmeter::HistoryPage::queryRequested, &history, &netmeter::HistoryService::request);
+    QObject::connect(&history, &netmeter::HistoryService::resultReady, statistics.historyPage(), &netmeter::HistoryPage::receive);
+    QObject::connect(statistics.historyPage(), &netmeter::HistoryPage::clearRequested, &history, &netmeter::HistoryService::clear);
+    QObject::connect(&history, &netmeter::HistoryService::statusChanged, &app, [&](const netmeter::HistoryStatus& status) {
+        auto warning = status.error;
+        if (status.dropped) warning += QString(" %1 intervals could not be saved.").arg(status.dropped);
+        meter.setHistoryWarning(warning); tray.setHistoryWarning(warning);
+        statistics.historyPage()->setStatus(status); refreshTray();
+    });
+    QObject::connect(statistics.historyPage(), &netmeter::HistoryPage::preferencesRequested, &app, [&](bool enabled, int days) {
+        settings.historyEnabled = enabled; settings.historyRetentionDays = days;
+        history.configure(enabled, days); settings.save(persistent);
+        statistics.historyPage()->reload();
+        if (persistent.status() != QSettings::NoError)
+            QMessageBox::warning(&statistics, "History preferences", "Could not save history preferences. Check that your settings location is writable.");
+    });
     const auto apply = [&] {
         if (!tray.available() || !netmeter::supportsClickThrough()) settings.clickThrough = false;
         netmeter::applyApplicationTheme(settings.theme, systemPalette);
@@ -177,6 +198,7 @@ int main(int argc, char* argv[]) {
         latest = update;
         meter.receive(update);
         statistics.receive(update);
+        history.record(update);
         refreshTray();
     });
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
@@ -192,6 +214,10 @@ int main(int argc, char* argv[]) {
     });
     refreshTray();
     samplingThread.start();
+    if (parser.isSet("screenshot") && (parser.value("capture-view") == "history" || parser.value("capture-view") == "history-monthly")) {
+        statistics.historyPage()->setMonthly(parser.value("capture-view") == "history-monthly");
+        statistics.selectSection(netmeter::StatisticsWindow::Section::History); statistics.show();
+    }
     if (parser.isSet("screenshot")) {
         const int delay = std::clamp(parser.value("capture-delay").toInt(), 1000, 120000);
         QTimer::singleShot(delay, &app, [&] {
@@ -202,7 +228,7 @@ int main(int argc, char* argv[]) {
                 dialog.show();
                 app.processEvents();
                 capture = dialog.grab();
-            } else if (parser.value("capture-view") == "statistics" || parser.value("capture-view") == "interfaces" || parser.value("capture-view") == "activity") {
+            } else if (parser.value("capture-view") == "statistics" || parser.value("capture-view") == "interfaces" || parser.value("capture-view") == "activity" || parser.value("capture-view") == "history" || parser.value("capture-view") == "history-monthly") {
                 if (parser.value("capture-view") == "interfaces") statistics.selectSection(netmeter::StatisticsWindow::Section::Interfaces);
                 if (parser.value("capture-view") == "activity") statistics.selectSection(netmeter::StatisticsWindow::Section::RecentActivity);
                 statistics.show();
@@ -218,6 +244,10 @@ int main(int argc, char* argv[]) {
     if (captureRequested) qInfo("Validation: event loop stopped; waiting for sampler");
     samplingThread.quit();
     samplingThread.wait();
+    const auto finalHistory = history.stop();
+    if (finalHistory.pending > 0 && !captureRequested && !parser.isSet("smoke-test"))
+        QMessageBox::warning(nullptr, "History not saved", QString("%1 intervals could not be saved before closing. Existing history is kept.\n%2")
+                             .arg(finalHistory.pending).arg(finalHistory.error));
     if (captureRequested) qInfo("Validation: sampler stopped");
-    return result;
+    return result == 0 && (!finalHistory.error.isEmpty() || finalHistory.pending > 0) ? 3 : result;
 }

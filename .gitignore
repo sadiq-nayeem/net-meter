@@ -7,3 +7,6 @@
 __pycache__/
 aqtinstall.log
 /NSISOutput.log
+history.sqlite
+history.sqlite-wal
+history.sqlite-shm

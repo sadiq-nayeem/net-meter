@@ -1,5 +1,51 @@
 # Validation log — 2026-11-14
 
+## 0.2.0 saved history — 2026-11-15
+
+The user reports that the Windows build is working and explicitly requests the
+remaining features sequentially. ADR 0003 records proceeding with history while
+unperformed Linux/hardware/publication checks remain release gates.
+
+Local Qt 6.8.3 / MinGW Debug and Release builds pass without new compiler warnings.
+All seven CTest entries pass: 24 core, 3 provider, 19 UI, 17 history and 8 native
+Windows Qt Test cases (71 total including setup/cleanup), plus separate Statistics
+and History startup/capture/exit checks. Zero failures/errors/skips. Final elapsed
+times: Debug 22.48 seconds, Release 20.10 seconds. Qt's SQLite runtime reports
+3.49.1; Linux's packaged driver is checked separately in the candidate workflow.
+
+History tests exercise exact UINT64_MAX accounting without floating-point storage,
+minute/midnight splits, daily/monthly filters, leap/year boundaries, New York DST,
+transaction rollback, ordered retry idempotency, corruption, unknown future/foreign
+schemas, recorded idle zero versus absent data, retention and bucket caps, disabled
+recording, bounded write-failure queues, clear/reset separation and normal-exit
+flush of retried plus newer data. Sub-millisecond accepted intervals retain every
+byte; their displayed duration has millisecond resolution. A sampler-owned UTC timestamp test proves delayed
+GUI delivery plus a clock change does not relabel a sample's original date.
+Retention changes apply even while recording is off. UI tests cover 23-hour-day
+coverage, exact/injection-safe CSV, stale-response/export protection, monthly
+labels, newest-first rows, controls, and visible storage failures.
+
+The staged runtime includes Qt6Sql.dll and plugins/sqldrivers/qsqlite.dll; unused
+remote SQL plugins are excluded. Native isolated launches use real Wi-Fi samples
+with development Qt removed from PATH. Daily then monthly views both exit normally;
+persisted totals grow across restart (RX 66,152 → 74,155 B; TX 431,895 → 433,113 B;
+measured duration 20,973 → 27,974 ms). Data from prior validation launches is kept,
+not replaced with synthetic demonstration history. Captures and JSON proof live
+under ignored build/validation-v020. Older application folders are preserved.
+An actual 0.1.2 launch against the isolated new profile left history.sqlite's SHA256
+unchanged and preserved the new history preferences. Reopening 0.2.0 retained the
+schema and recorded data and produced a verified dark monthly capture.
+
+The Release candidate before the final sub-millisecond edge-case fix measured 45.58–45.75 MiB working set and
+13.02–13.18 MiB private commit across 30 seconds after a five-second warmup, with
+history recording active and Statistics unopened. CPU time reported no increment
+in this short interval; this is not proof of zero CPU use. An earlier 0.2.0
+candidate measured 0.171875 CPU seconds / 30 seconds (0.5729% of one core / 0.04774%
+of this machine's 12-logical-processor capacity) and 45.57–45.74 MiB working set. These are
+observational short desktop runs, not an extended-runtime or full-history-size
+benchmark. Both captures and normal exit succeeded. No working-set trimming or
+metric substitution was used.
+
 ## 0.1.2 MVP performance follow-up — 2026-11-15
 
 Both requested features are explicitly queued in roadmap.md: saved daily/monthly

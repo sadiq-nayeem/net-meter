@@ -78,5 +78,7 @@ struct MonitorUpdate {
     std::vector<NetworkAdapter> adapters;
     std::string adapterName;
     std::string error;
+    // Calendar attribution only. Measurement/rates always use steady_clock.
+    std::optional<std::chrono::system_clock::time_point> observedUtc;
 };
 } // namespace netmeter

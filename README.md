@@ -8,11 +8,16 @@ MVP implementation is under validation. See [implementation status](docs/impleme
 and [executed test results](docs/testing.md); Linux desktop compatibility and release
 readiness must not be inferred from the presence of CI or packaging files.
 
+Version 0.2.0 adds **Saved history** to Statistics: daily/monthly charts and totals,
+date/interface filters, history CSV, recording controls, and 30–1095-day retention
+(default 365 days). Data survives restarts; session reset keeps saved history.
+Recording begins with this version and cannot reconstruct older NetMeter sessions.
+
 Version 0.1.2 fixes costly Windows menu-font fallback; the measured default-meter
 working set is about 45 MiB on the test machine. See the validation log for scope.
 
 The ordered [feature roadmap](docs/roadmap.md) includes saved daily/monthly history
-and per-application usage statistics. MVP validation comes first.
+and per-application usage statistics. Outstanding platform and distribution checks remain release gates.
 
 Features: graph/mini/vertical layouts, 60-second traffic graph, manual/default-route
 interface selection, binary bytes or decimal bits, session totals/peaks, pause,
@@ -22,7 +27,7 @@ single-instance activation and optional per-user login startup.
 Version 0.1.1 adds a normal, resizable Statistics window with Overview, Interfaces
 and Recent Activity pages, measured-time averages and peaks, coverage, a 1/5/15-minute
 live graph and CSV export. Data is kept for the running session; daily/monthly
-persistent history remains planned.
+persistent history is available separately in 0.2.0.
 
 On Windows, enable **Click-through meter** in the tray, Statistics → View, or
 settings. It requires a usable tray. Turn it off from the tray or Statistics, or
@@ -30,10 +35,10 @@ launch NetMeter again to restore interactive input. Statistics remains interacti
 Enable **Always on top** as well when you want the meter to stay above other apps.
 Other platform backends show click-through as unavailable.
 
-The runnable Windows 0.1.2 candidate is
-`dist/NetMeter-0.1.2/bin/netmeter.exe`; ZIP and NSIS installer candidates are in
+The runnable Windows 0.2.0 candidate is
+`dist/NetMeter-0.2.0/bin/netmeter.exe`; ZIP and NSIS installer candidates are in
 `dist/`. They include the Qt runtime. Publication is still gated by the remaining
-validation and dependency audit. The older `dist/NetMeter` and `dist/NetMeter-0.1.1` folders are preserved.
+validation and dependency audit. The older application folders are preserved.
 Exit a running older version before launching the new build; single-instance activation otherwise shows the existing process.
 
 Version 0.1.1 Linux x86-64 AppImage and Windows packages are available as private
@@ -46,7 +51,7 @@ pass; native Wayland/X11 desktop validation remains pending.
 
 ## Build
 
-Requires CMake 3.24+, C++20 compiler and Qt 6.4+ Core, Gui, Widgets, Network and
+Requires CMake 3.24+, C++20 compiler and Qt 6.4+ Core, Gui, Widgets, Network, SQL (SQLite driver) and
 Test development libraries. Tested local toolchain: Qt 6.8.3 / MinGW 13.1.
 
 Windows local setup (all tools kept inside ignored `.tools`):
@@ -70,7 +75,7 @@ MinGW and MSVC Qt libraries.
 Ubuntu 24.04:
 
 ```sh
-sudo apt-get install build-essential cmake ninja-build qt6-base-dev qt6-base-dev-tools qt6-wayland libgl1-mesa-dev libxkbcommon-dev
+sudo apt-get install build-essential cmake ninja-build qt6-base-dev qt6-base-dev-tools qt6-wayland libqt6sql6-sqlite libgl1-mesa-dev libxkbcommon-dev
 cmake --preset debug
 cmake --build --preset debug --parallel 4
 ctest --preset debug
@@ -106,3 +111,13 @@ The manually triggered release workflow builds candidates without publishing.
 MIT covers application source. Dynamic Qt and runtime dependencies carry separate
 obligations; read [third-party notices](THIRD_PARTY_NOTICES.md) before distribution.
 History, reports, alerts, quotas and stopwatch are planned for 1.0 after MVP validation.
+
+## Saved history storage
+
+History uses `history.sqlite` in Qt's per-user local application data directory,
+or in the directory passed to `--data-dir`. Keep the SQLite file and its WAL/SHM
+companions together when backing up a running app; preferably exit NetMeter first.
+Older builds ignore the file. Clear saved history is separate from Reset session.
+Recent uncommitted traffic may be lost on an unexpected shutdown. Recording gaps
+and clock corrections are shown explicitly; these counters are not ISP billing
+records. Per-app usage is next on the roadmap and is not part of 0.2.0.

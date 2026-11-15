@@ -1,4 +1,5 @@
 #include "StatisticsWindow.h"
+#include "HistoryPage.h"
 #include "TrafficGraph.h"
 #include "core/UnitFormatter.h"
 #include "platform/DesktopIntegration.h"
@@ -92,6 +93,7 @@ StatisticsWindow::StatisticsWindow(QWidget* parent) : QMainWindow(parent) {
     view->addAction("Overview", this, [this] { selectSection(Section::Overview); });
     view->addAction("Interfaces", this, [this] { selectSection(Section::Interfaces); });
     view->addAction("Recent activity", this, [this] { selectSection(Section::RecentActivity); });
+    view->addAction("Saved history", this, [this] { selectSection(Section::History); });
     view->addSeparator();
     view->addAction("Show interactive meter", this, &StatisticsWindow::showMeterRequested);
     clickThroughAction_ = view->addAction("Click-through meter");
@@ -143,10 +145,10 @@ StatisticsWindow::StatisticsWindow(QWidget* parent) : QMainWindow(parent) {
     railLayout->addSpacing(22);
     navigation_ = new QListWidget(rail);
     navigation_->setObjectName("statisticsNavigation");
-    navigation_->addItems({"Overview", "Interfaces", "Recent activity"});
+    navigation_->addItems({"Overview", "Interfaces", "Recent activity", "Saved history"});
     navigation_->setSpacing(3);
     railLayout->addWidget(navigation_, 1);
-    auto* scope = new QLabel("Session data\nKept until you exit", rail);
+    auto* scope = new QLabel("Session views reset on exit.\nSaved history stays.", rail);
     scope->setWordWrap(true); scope->setProperty("muted", true);
     railLayout->addWidget(scope);
     shell->addWidget(rail);
@@ -260,6 +262,10 @@ StatisticsWindow::StatisticsWindow(QWidget* parent) : QMainWindow(parent) {
     activityTable_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     activityLayout->addWidget(activityTable_, 1);
     pages_->addWidget(activityPage);
+    history_ = new HistoryPage(pages_);
+    auto* historyScroll = new QScrollArea(pages_);
+    historyScroll->setWidgetResizable(true); historyScroll->setFrameShape(QFrame::NoFrame);
+    historyScroll->setWidget(history_); pages_->addWidget(historyScroll);
     connect(navigation_, &QListWidget::currentRowChanged, this, [this](int index) { pages_->setCurrentIndex(index); refresh(); });
     navigation_->setCurrentRow(0);
     statusBar()->showMessage("One interface at a time. LAN and VPN traffic may differ from ISP-billed usage.");
@@ -267,6 +273,7 @@ StatisticsWindow::StatisticsWindow(QWidget* parent) : QMainWindow(parent) {
 
 void StatisticsWindow::applyPreferences(const AppSettings& settings, bool paused, bool trayAvailable) {
     settings_ = settings; paused_ = paused;
+    history_->setPreferences(settings.historyEnabled, settings.historyRetentionDays);
     const QSignalBlocker blockUnits(units_), blockPause(pauseAction_), blockClick(clickThroughAction_);
     units_->setCurrentIndex(settings.bits ? 1 : 0);
     pauseAction_->setChecked(paused); pauseAction_->setText(paused ? "Resume monitoring" : "Pause monitoring");
@@ -275,6 +282,7 @@ void StatisticsWindow::applyPreferences(const AppSettings& settings, bool paused
     const bool dark = QApplication::palette().color(QPalette::Window).lightness() < 128;
     const auto down = dark ? settings.downloadColor : settings.downloadColor.darker(170);
     const auto up = dark ? settings.uploadColor : settings.uploadColor.darker(170);
+    history_->setSeriesColors(down, up);
     const auto background = dark ? "#19222d" : "#f4f7fa";
     const auto panel = dark ? "#202c38" : "#ffffff";
     const auto rail = dark ? "#151e28" : "#e6edf4";
@@ -304,7 +312,10 @@ void StatisticsWindow::receive(const MonitorUpdate& update) {
     latest_ = update; hasUpdate_ = true;
     if (!recorded_ || *recorded_ != update.sample.timestamp) {
         const auto delay = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - update.sample.timestamp).count();
-        activity_.push_back({QDateTime::currentDateTimeUtc().addMSecs(-delay), update.sample, update.adapterName});
+        const auto utc = update.observedUtc
+            ? QDateTime::fromMSecsSinceEpoch(std::chrono::duration_cast<std::chrono::milliseconds>(update.observedUtc->time_since_epoch()).count(), QTimeZone::utc())
+            : QDateTime::currentDateTimeUtc().addMSecs(-delay);
+        activity_.push_back({utc, update.sample, update.adapterName});
         while (activity_.size() > 120) activity_.pop_front();
         graph_->append(update.sample);
         recorded_ = update.sample.timestamp;

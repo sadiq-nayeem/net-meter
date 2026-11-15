@@ -14,6 +14,9 @@ export APPIMAGE_EXTRACT_AND_RUN=1
 export EXTRA_PLATFORM_PLUGINS="libqoffscreen.so;libqwayland-egl.so;libqwayland-generic.so${EXTRA_PLATFORM_PLUGINS:+;$EXTRA_PLATFORM_PLUGINS}"
 qt_plugins="$("$QMAKE" -query QT_INSTALL_PLUGINS)"
 extra_dependencies=()
+mkdir -p "$stage/usr/plugins/sqldrivers"
+cp "$qt_plugins/sqldrivers/libqsqlite.so" "$stage/usr/plugins/sqldrivers/"
+extra_dependencies+=(--deploy-deps-only "$stage/usr/plugins/sqldrivers")
 # Qt's deployment plugin defaults to X11. Wayland also loads client integration
 # plugins dynamically; preserve their layout and deploy their ELF dependencies.
 for category in wayland-decoration-client wayland-graphics-integration-client wayland-shell-integration; do
@@ -23,6 +26,7 @@ for category in wayland-decoration-client wayland-graphics-integration-client wa
     extra_dependencies+=(--deploy-deps-only "$stage/usr/plugins/$category")
   fi
 done
+test -s "$stage/usr/plugins/sqldrivers/libqsqlite.so"
 "$LINUXDEPLOY" --appdir "$stage" --plugin qt "${extra_dependencies[@]}" \
   --desktop-file "$root/packaging/linux/netmeter.desktop" \
   --icon-file "$root/resources/icons/netmeter.svg"

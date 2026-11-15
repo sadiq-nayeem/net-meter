@@ -34,6 +34,8 @@ AppSettings AppSettings::load(QSettings& settings) {
     s.trayOnly = settings.value("window/trayOnly", false).toBool();
     s.hideOnClose = settings.value("window/hideOnClose", true).toBool();
     s.autostart = settings.value("startup/enabled", false).toBool();
+    s.historyEnabled = settings.value("history/enabled", true).toBool();
+    s.historyRetentionDays = std::clamp(settings.value("history/retentionDays", 365).toInt(), 30, 1095);
     s.geometry = settings.value("window/geometry").toRect();
     for (int i = 0; i < 3; ++i) {
         const auto size = settings.value(QString("window/size%1").arg(i), s.sizes[i]).toSize();
@@ -64,6 +66,8 @@ void AppSettings::save(QSettings& settings) const {
     settings.setValue("window/hideOnClose", hideOnClose);
     settings.setValue("window/geometry", geometry);
     settings.setValue("startup/enabled", autostart);
+    settings.setValue("history/enabled", historyEnabled);
+    settings.setValue("history/retentionDays", historyRetentionDays);
     for (int i = 0; i < 3; ++i)
         settings.setValue(QString("window/size%1").arg(i), sizes[i]);
     settings.endGroup();

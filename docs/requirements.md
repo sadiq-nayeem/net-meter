@@ -19,12 +19,12 @@ are explained and disabled. If a tray is unavailable the window stays reachable
 and its context menu provides settings, statistics and exit.
 
 Autostart is disabled by default. One process per user owns monitoring; subsequent
-launches activate it. Preferences survive restarts; session totals do not.
+launches activate it. Preferences and saved history survive restarts; current-session totals do not.
 
 Planned, in the order specified by [roadmap.md](roadmap.md): saved daily/monthly
 statistics across restarts, then per-application usage with platform-specific
-collectors. Both are explicit requested features; ordinary interface counters
-cannot attribute bandwidth to processes. Implementation follows MVP acceptance.
+collectors. Saved history is implemented in 0.2.0; per-app usage is the next requested feature. Ordinary interface counters
+cannot attribute bandwidth to processes. ADR 0003 records continued feature development after the user accepted the Windows build; outstanding release checks remain explicit.
 
 Release 1.0: SQLite history with retention and aggregation; charts/CSV, throttled
 alerts, billing-cycle quotas, stopwatch and explicit multi-interface policy.

@@ -16,6 +16,7 @@ public:
     explicit MeterWindow(QWidget* parent = nullptr);
     void applySettings(const AppSettings& settings, bool trayAvailable);
     void receive(const MonitorUpdate& update);
+    void setHistoryWarning(QString warning);
     void setControlMenu(QMenu* menu);
     void restoreVisibleGeometry(const QRect& geometry);
     void ensureVisibleOnScreen();
@@ -38,6 +39,7 @@ private:
     void refreshReadouts();
     AppSettings settings_;
     MonitorUpdate latest_;
+    QString historyWarning_;
     QLabel* download_;
     QLabel* upload_;
     QLabel* status_;

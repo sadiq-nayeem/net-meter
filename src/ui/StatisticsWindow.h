@@ -15,10 +15,11 @@ class QStackedWidget;
 class QTableWidget;
 namespace netmeter {
 class TrafficGraph;
+class HistoryPage;
 class StatisticsWindow : public QMainWindow {
     Q_OBJECT
 public:
-    enum class Section { Overview, Interfaces, RecentActivity };
+    enum class Section { Overview, Interfaces, RecentActivity, History };
     explicit StatisticsWindow(QWidget* parent = nullptr);
     void selectSection(Section section);
     void receive(const MonitorUpdate& update);
@@ -26,6 +27,7 @@ public:
     void restoreWindowGeometry(const QByteArray& geometry, QSize fallbackSize = QSize(960, 650));
     QByteArray csvSnapshot() const;
     std::size_t activityCount() const { return activity_.size(); }
+    HistoryPage* historyPage() const { return history_; }
 signals:
     void resetRequested();
     void settingsRequested();
@@ -78,5 +80,6 @@ private:
     TrafficGraph* graph_;
     QAction* pauseAction_;
     QAction* clickThroughAction_;
+    HistoryPage* history_;
 };
 } // namespace netmeter

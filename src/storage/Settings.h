@@ -26,6 +26,8 @@ struct AppSettings {
     bool trayOnly = false;
     bool hideOnClose = true;
     bool autostart = false;
+    bool historyEnabled = true;
+    int historyRetentionDays = 365;
     QRect geometry;
     QByteArray statisticsGeometry;
     QSize statisticsSize{960, 650};

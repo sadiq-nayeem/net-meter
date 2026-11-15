@@ -132,16 +132,19 @@ void MeterWindow::receive(const MonitorUpdate& update) {
     graph_->append(update.sample);
     refreshReadouts();
 }
+void MeterWindow::setHistoryWarning(QString warning) { historyWarning_ = std::move(warning); refreshReadouts(); }
 void MeterWindow::refreshReadouts() {
     const auto& sample = latest_.sample;
     download_->setText("↓ " + (sample.valid() ? formatRate(sample.downloadBps, settings_.bits) : QStringLiteral("—")));
     upload_->setText("↑ " + (sample.valid() ? formatRate(sample.uploadBps, settings_.bits) : QStringLiteral("—")));
     const auto state = sampleStateText(sample.state);
     const auto adapter = QString::fromStdString(latest_.adapterName);
-    const auto caption = (adapter.isEmpty() ? state : adapter + " · " + state)
+    const auto caption = (historyWarning_.isEmpty() ? QString() : QStringLiteral("History needs attention · "))
+        + (adapter.isEmpty() ? state : adapter + " · " + state)
         + (clickThroughActive() ? QStringLiteral(" · Click-through") : QString());
     status_->setText(status_->fontMetrics().elidedText(caption, Qt::ElideRight, std::max(0, width() - 28)));
-    setToolTip(caption + (latest_.error.empty() ? QString() : "\n" + QString::fromStdString(latest_.error)));
+    setToolTip(caption + (latest_.error.empty() ? QString() : "\n" + QString::fromStdString(latest_.error))
+               + (historyWarning_.isEmpty() ? QString() : "\n" + historyWarning_));
 }
 QRect MeterWindow::visibleGeometry(QRect desired, const QList<QRect>& screens) {
     if (screens.empty()) return desired;

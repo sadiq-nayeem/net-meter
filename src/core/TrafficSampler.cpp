@@ -32,6 +32,10 @@ void TrafficSampler::tick() {
     } catch (const std::exception& error) {
         snapshot.error = error.what();
     }
-    emit updated(engine_.process(std::move(snapshot), Clock::now()));
+    auto update = engine_.process(std::move(snapshot), Clock::now());
+    const auto steady = Clock::now();
+    update.observedUtc = std::chrono::system_clock::now()
+        - std::chrono::duration_cast<std::chrono::system_clock::duration>(steady - update.sample.timestamp);
+    emit updated(update);
 }
 } // namespace netmeter

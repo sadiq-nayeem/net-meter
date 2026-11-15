@@ -90,7 +90,7 @@ void TrayController::refresh(const AppSettings& settings, const MonitorUpdate& u
     for (int i = 0; i < modes_.size(); ++i) modes_[i]->setChecked(i == static_cast<int>(settings.mode));
     tray_->setToolTip("NetMeter\n" + (update.sample.valid()
         ? "↓ " + formatRate(update.sample.downloadBps, settings.bits) + "   ↑ " + formatRate(update.sample.uploadBps, settings.bits)
-        : sampleStateText(update.sample.state)));
+        : sampleStateText(update.sample.state)) + (historyWarning_.isEmpty() ? QString() : "\nHistory: " + historyWarning_));
 }
 void TrayController::rebuildAdapters() {
     adaptersMenu_->clear();
