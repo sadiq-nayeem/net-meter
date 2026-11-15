@@ -8,6 +8,9 @@ MVP implementation is under validation. See [implementation status](docs/impleme
 and [executed test results](docs/testing.md); Linux desktop compatibility and release
 readiness must not be inferred from the presence of CI or packaging files.
 
+Version 0.1.2 fixes costly Windows menu-font fallback; the measured default-meter
+working set is about 45 MiB on the test machine. See the validation log for scope.
+
 The ordered [feature roadmap](docs/roadmap.md) includes saved daily/monthly history
 and per-application usage statistics. MVP validation comes first.
 
@@ -30,10 +33,10 @@ Other platform backends show click-through as unavailable.
 The runnable Windows 0.1.2 candidate is
 `dist/NetMeter-0.1.2/bin/netmeter.exe`; ZIP and NSIS installer candidates are in
 `dist/`. They include the Qt runtime. Publication is still gated by the remaining
-validation and dependency audit. The older `dist/NetMeter` and `dist/NetMeter-0.1.1` folders are preserved. Exit a running older version before launching
-the new build; single-instance activation otherwise shows the existing process.
+validation and dependency audit. The older `dist/NetMeter` and `dist/NetMeter-0.1.1` folders are preserved.
+Exit a running older version before launching the new build; single-instance activation otherwise shows the existing process.
 
-Linux x86-64 AppImage and Windows packages are also available as private
+Version 0.1.1 Linux x86-64 AppImage and Windows packages are available as private
 [candidate workflow artifacts](https://github.com/sadiq-nayeem/net-meter/actions/runs/43629385756).
 The local Linux 0.1.1 candidate is `dist/linux/0.1.1/NetMeter-x86_64.AppImage`, with a SHA256
 file alongside it. Generated packages and local tools are excluded from Git.

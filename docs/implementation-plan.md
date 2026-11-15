@@ -22,8 +22,10 @@ remain ignored and are unnecessary when using an existing compatible toolchain.
 
 The ordered feature list and acceptance criteria live in [roadmap.md](roadmap.md).
 The requested saved daily/monthly statistics and per-application usage are both
-planned, following the MVP acceptance gate. Current work targets the open resource
-measurement/performance item before introducing a history database or collector.
+planned, following the MVP acceptance gate. The 0.1.2 checkpoint resolves the
+observed default-meter memory miss and passes the complete hosted Windows/Linux
+Debug/Release matrix. Native desktop/hardware and extended-run acceptance remain
+next, before introducing a history database or per-application collector.
 
 ### Requested follow-up: Windows usability (2026-11-15)
 
@@ -94,8 +96,8 @@ behavior distinct from deterministic and headless validation.
   access approval; actual desktop interaction/startup remains to be tested.
 - Phase 6: five CTest entries cover 51 Qt Test cases on Windows, including native
   flags, recovery and screen bounds. The 0.1.2 default-meter working set measures
-  44.80–44.94 MiB after fixing expensive font fallback (previous 0.1.1 baseline:
-  91.57–91.59 MiB). Short-run memory acceptance passes on this host; open Statistics,
+  44.80â€“44.94 MiB after fixing expensive font fallback (previous 0.1.1 baseline:
+  91.57â€“91.59 MiB). Short-run memory acceptance passes on this host; open Statistics,
   extended runs, native Linux desktops and hardware transitions remain separate.
 - Phase 9: independent Windows candidates built locally; installer not installed.
   Windows and Linux candidate packaging also passes in hosted run 43609472484;

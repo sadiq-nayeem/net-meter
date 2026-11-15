@@ -3,7 +3,7 @@
 ## 0.1.2 MVP performance update
 
 - Avoided a costly Windows font fallback triggered by the meter menu glyph. The
-  measured default-meter working set stayed near 44.9 MiB, versus roughly 75–92 MiB
+  measured default-meter working set stayed near 44.9 MiB, versus roughly 75â€“92 MiB
   across old-build observations on the test machine; extended runtime and other desktops remain separate acceptance items.
 - Runtime measurements now identify the exact executable and use isolated profiles.
 - Native geometry tests wait for window exposure and settled frame bounds.

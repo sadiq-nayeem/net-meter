@@ -1,12 +1,12 @@
 # Validation log â€” 2026-11-14
 
-## 0.1.2 MVP performance follow-up — 2026-11-15
+## 0.1.2 MVP performance follow-up â€” 2026-11-15
 
 Both requested features are explicitly queued in roadmap.md: saved daily/monthly
 history, followed by per-application statistics. The MVP gate remains in effect.
 The first implementation item is the open default-meter memory target.
 
-The packaged 0.1.1 baseline on the same Windows host measured 91.57–91.59 MiB
+The packaged 0.1.1 baseline on the same Windows host measured 91.57â€“91.59 MiB
 working set over 30.015 seconds after a five-second warmup. CPU time was 0.078125
 seconds (0.2603% of one logical processor / 0.02169% of 12-processor capacity).
 Private commit was 32.0 MiB; it is not substituted for working set.
@@ -20,7 +20,7 @@ behavior, so it was removed from the A/B probe. The production change uses the
 ordinary ellipsis; normal font fallback for adapter names and other text stays on.
 See Qt's font-matching documentation: https://doc.qt.io/qt-6/qfont.html
 
-The staged 0.1.2 Release build measured 44.80–44.94 MiB working set and 11.79–11.91
+The staged 0.1.2 Release build measured 44.80â€“44.94 MiB working set and 11.79â€“11.91
 MiB private commit over a 30.0-second interval after five seconds warmup. This
 passes the <80 MiB default-meter target in this short run. CPU time reported no
 increment during the interval; that is not proof of literally zero CPU use.
@@ -48,14 +48,19 @@ the same assertion and reporting both available/frame rectangles on failure.
 The full rerun passes all five CTest entries in Debug (17.03 seconds) and Release
 (15.47 seconds): 24 core, 3 provider, 17 UI and 7 native Windows cases, plus the
 independent headless Statistics startup/exit check; zero failures or skips.
-A second old-build run with the revised harness measured 74.96–75.13 MiB and
+A second old-build run with the revised harness measured 74.96â€“75.13 MiB and
 0.390625 CPU seconds over 30 seconds (1.3021% of one core / 0.1085% of machine
 capacity). Its variation from the first baseline reinforces that these desktop
 runs are observational, not a controlled cross-machine benchmark. A repeated
-0.1.2 run stayed at 44.85–44.86 MiB (private commit 11.95–11.96 MiB), again reporting
+0.1.2 run stayed at 44.85â€“44.86 MiB (private commit 11.95â€“11.96 MiB), again reporting
 no CPU-time increment in its 30-second interval. Normal capture/exit succeeded.
 Final Windows ZIP and NSIS candidates have independently verified SHA256 values;
 the ZIP executable matches the staged and tested Release executable.
+Hosted run 43666998934 passed all four Windows/MSVC and Ubuntu Debug/Release jobs
+at implementation commit 11a1aa1:
+https://github.com/sadiq-nayeem/net-meter/actions/runs/43666998934
+This confirms cross-platform builds/tests; it does not close the outstanding
+Linux compositor, physical hardware, open-Statistics resource, or extended-run gates.
 
 ## 0.1.1 follow-up validation â€” 2026-11-15
 
