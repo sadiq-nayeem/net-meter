@@ -19,6 +19,8 @@ public:
     void record(const MonitorUpdate& update, QDateTime observedUtc = QDateTime::currentDateTimeUtc(),
                 TimePoint observedSteady = Clock::now());
     void configure(bool enabled, int retentionDays);
+    void recordAccepted(HistoryInterval interval, TimePoint began);
+    void noteCollectionLoss();
     void request(HistoryQuery query);
     void clear();
     HistoryStatus stop();

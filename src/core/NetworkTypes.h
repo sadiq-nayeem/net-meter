@@ -26,6 +26,7 @@ struct NetworkAdapter {
     bool up = false;
     bool loopback = false;
     std::optional<NetworkCounters> counters;
+    std::uint32_t index = 0;
 };
 
 struct NetworkSnapshot {

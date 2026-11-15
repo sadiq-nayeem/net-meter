@@ -125,6 +125,7 @@ NetworkSnapshot LinuxNetworkProvider::snapshot() {
                 return;
             const auto* info = static_cast<const ifinfomsg*>(NLMSG_DATA(header));
             NetworkAdapter adapter;
+            adapter.index = info->ifi_index;
             unsigned char state = (info->ifi_flags & IFF_RUNNING) ? IF_OPER_UP : IF_OPER_DOWN;
             std::string address;
             std::optional<rtnl_link_stats64> counters;

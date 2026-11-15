@@ -1,5 +1,19 @@
 # Validation log — 2026-11-14
 
+## 0.3.0 feature checkpoint — 2026-11-15
+
+Added optional Windows ETW/Linux cgroup-BPF application accounting, separate saved
+app history, reports/comparison/HTML and CSV, billing-cycle quotas, deduplicated
+quota warnings, sustained speed/disconnect alerts, optional desktop notifications,
+and an independent stopwatch with bounded laps. See app-accounting.md for scope.
+
+Local Windows MinGW/Qt 6.8.3 Debug configured and built. `ctest --preset debug`
+passed 10/10 entries in 22.94 seconds. Four native app-collector traffic rows were
+explicitly skipped: StartTrace returned Windows error 5 (access denied). This is
+not live collector validation. Feature boundary cases, feature-page integration,
+storage/history, native window checks and history/statistics startup passed.
+Hosted privileged collector checks and updated packages are pending here.
+
 ## 0.2.0 saved history — 2026-11-15
 
 The user reports that the Windows build is working and explicitly requests the

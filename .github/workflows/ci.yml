@@ -31,7 +31,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build qt6-base-dev qt6-base-dev-tools qt6-wayland libqt6sql6-sqlite libgl1-mesa-dev libxkbcommon-dev
+          sudo apt-get install -y ninja-build qt6-base-dev qt6-base-dev-tools qt6-wayland libqt6sql6-sqlite libgl1-mesa-dev libxkbcommon-dev clang libbpf-dev libelf-dev pkg-config
       - name: Configure (Windows)
         if: runner.os == 'Windows'
         run: cmake -S . -B build/ci -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=ON
@@ -42,6 +42,16 @@ jobs:
         run: cmake --build build/ci --config ${{ matrix.configuration }} --parallel 2
       - name: CTest
         run: ctest --test-dir build/ci -C ${{ matrix.configuration }} --output-on-failure
+      - name: Verify live ETW app accounting (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:NETMETER_REQUIRE_APP_COLLECTOR = '1'
+          & "build/ci/${{ matrix.configuration }}/test_app_collector.exe" -o -,txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify live eBPF app accounting (Linux)
+        if: runner.os == 'Linux'
+        run: sudo env NETMETER_REQUIRE_APP_COLLECTOR=1 build/ci/test_app_collector -o -,txt
       - name: Startup smoke test (Linux)
         if: runner.os == 'Linux'
         env:

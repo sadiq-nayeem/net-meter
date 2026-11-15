@@ -51,6 +51,7 @@ NetworkSnapshot WindowsNetworkProvider::snapshot() {
         const auto& row = table->Table[i];
         NetworkAdapter adapter;
         adapter.id = identity(row.InterfaceGuid);
+        adapter.index = row.InterfaceIndex;
         adapter.name = utf8(row.Alias);
         if (adapter.name.empty())
             adapter.name = utf8(row.Description);

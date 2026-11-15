@@ -19,7 +19,7 @@ class HistoryPage;
 class StatisticsWindow : public QMainWindow {
     Q_OBJECT
 public:
-    enum class Section { Overview, Interfaces, RecentActivity, History };
+    enum class Section { Overview, Interfaces, RecentActivity, History, Applications, Reports, Quota, Alerts, Stopwatch };
     explicit StatisticsWindow(QWidget* parent = nullptr);
     void selectSection(Section section);
     void receive(const MonitorUpdate& update);
@@ -28,6 +28,8 @@ public:
     QByteArray csvSnapshot() const;
     std::size_t activityCount() const { return activity_.size(); }
     HistoryPage* historyPage() const { return history_; }
+    void addSection(const QString& name, QWidget* page);
+    void showStatus(const QString& text);
 signals:
     void resetRequested();
     void settingsRequested();

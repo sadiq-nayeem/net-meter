@@ -10,3 +10,6 @@ aqtinstall.log
 history.sqlite
 history.sqlite-wal
 history.sqlite-shm
+app-usage.sqlite
+app-usage.sqlite-wal
+app-usage.sqlite-shm

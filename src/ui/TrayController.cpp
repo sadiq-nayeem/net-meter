@@ -9,6 +9,9 @@
 #include <QWidget>
 
 namespace netmeter {
+void TrayController::notify(const QString& title, const QString& message) {
+    if (available_ && QSystemTrayIcon::supportsMessages()) tray_->showMessage(title,message,QSystemTrayIcon::Information,10000);
+}
 QIcon TrayController::applicationIcon() {
     QPixmap image(64, 64);
     image.fill(Qt::transparent);

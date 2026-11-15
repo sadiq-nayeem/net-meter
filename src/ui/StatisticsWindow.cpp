@@ -325,6 +325,11 @@ void StatisticsWindow::receive(const MonitorUpdate& update) {
 void StatisticsWindow::selectSection(Section section) {
     navigation_->setCurrentRow(static_cast<int>(section));
 }
+void StatisticsWindow::addSection(const QString& name, QWidget* page) {
+    auto* scroll=new QScrollArea(pages_);scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidget(page);pages_->addWidget(scroll);navigation_->addItem(name);
+}
+void StatisticsWindow::showStatus(const QString& text) { statusBar()->showMessage(text,30000); }
 
 void StatisticsWindow::refreshAdapterSelector() {
     QList<QPair<QString, QString>> entries{{"Automatic (default route)", {}}};

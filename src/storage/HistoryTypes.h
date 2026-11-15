@@ -30,6 +30,9 @@ struct HistoryQuery {
     QTimeZone zone = QTimeZone::systemTimeZone();
     bool monthly = false;
     QString interfaceId; // Empty explicitly means selected interfaces over time.
+    int channel = 0; // Independent UI consumers may each coalesce their latest request.
+    QString idPrefix;
+    bool includeEntities = false;
 };
 struct HistoryRow {
     QDate period;
@@ -40,6 +43,7 @@ struct HistoryRow {
     bool saturated = false;
 };
 struct HistoryInterface { QString id; QString name; };
+struct HistoryEntity { QString id, name; std::uint64_t downloaded = 0, uploaded = 0; bool saturated = false; };
 struct HistoryResult {
     HistoryQuery query;
     std::vector<HistoryRow> rows;
@@ -49,6 +53,8 @@ struct HistoryResult {
     qint64 lastSavedUtcMs = 0;
     bool pruned = false;
     bool collectionLoss = false;
+    std::vector<HistoryEntity> entities;
+    bool entitiesLimited = false;
 };
 struct HistoryStatus {
     bool ready = false;

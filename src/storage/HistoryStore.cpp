@@ -166,12 +166,15 @@ HistoryResult HistoryStore::query(const HistoryQuery& request) {
     if (!request.zone.isValid() || !begin.isValid() || !end.isValid() || request.from > request.through
         || request.from.daysTo(request.through) > 1095) { result.error = "Choose a valid date range of at most three years."; return result; }
     QSqlQuery query(database_);
-    query.prepare("SELECT bucket_ms,rx,tx,measured_ms,clock_adjusted,saturated FROM traffic WHERE bucket_ms>=? AND bucket_ms<?"
-                  + QString(request.interfaceId.isEmpty() ? "" : " AND interface_id=?") + " ORDER BY bucket_ms");
+    query.prepare("SELECT bucket_ms,rx,tx,measured_ms,clock_adjusted,saturated,interface_id,name FROM traffic WHERE bucket_ms>=? AND bucket_ms<?"
+                  + QString(request.interfaceId.isEmpty() ? "" : " AND interface_id=?")
+                  + QString(request.idPrefix.isEmpty() ? "" : " AND substr(interface_id,1,?)=?") + " ORDER BY bucket_ms");
     query.addBindValue(begin.toMSecsSinceEpoch()); query.addBindValue(end.toMSecsSinceEpoch());
     if (!request.interfaceId.isEmpty()) query.addBindValue(request.interfaceId);
+    if (!request.idPrefix.isEmpty()) { query.addBindValue(request.idPrefix.size()); query.addBindValue(request.idPrefix); }
     if (!query.exec()) { result.error = query.lastError().text(); return result; }
     std::map<QDate, HistoryRow> rows;
+    std::map<QString, HistoryEntity> entities;
     while (query.next()) {
         auto date = QDateTime::fromMSecsSinceEpoch(query.value(0).toLongLong(), request.zone).date();
         if (request.monthly) date = QDate(date.year(), date.month(), 1);
@@ -185,8 +188,17 @@ HistoryResult HistoryStore::query(const HistoryQuery& request) {
         }
         row.downloaded = add(row.downloaded, rx, row.saturated); row.uploaded = add(row.uploaded, tx, row.saturated);
         row.measuredMs += measured; row.clockAdjusted = row.clockAdjusted || query.value(4).toBool(); row.saturated = row.saturated || query.value(5).toBool();
+        if (request.includeEntities) {
+            auto id = query.value(6).toString();
+            if (!entities.contains(id) && entities.size() >= 2047) { id = "_overflow"; result.entitiesLimited = true; }
+            auto& entity = entities[id]; entity.id = id;
+            entity.name = id == "_overflow" ? "Other applications (limit reached)" : query.value(7).toString();
+            entity.downloaded = add(entity.downloaded, rx, entity.saturated); entity.uploaded = add(entity.uploaded, tx, entity.saturated);
+            entity.saturated = entity.saturated || query.value(5).toBool();
+        }
     }
     for (const auto& entry : rows) result.rows.push_back(entry.second);
+    for (const auto& entry : entities) result.entities.push_back(entry.second);
     query.finish();
     if (!query.exec("SELECT interface_id,name FROM traffic GROUP BY interface_id ORDER BY max(bucket_ms) DESC LIMIT 256")) {
         result.error = query.lastError().text(); return result;

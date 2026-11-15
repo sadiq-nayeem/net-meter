@@ -19,6 +19,7 @@ public:
     void refresh(const AppSettings& settings, const MonitorUpdate& update, bool visible, bool paused);
     static QIcon applicationIcon();
     void setHistoryWarning(QString warning) { historyWarning_ = std::move(warning); }
+    void notify(const QString& title, const QString& message);
 signals:
     void toggleVisibleRequested();
     void modeRequested(netmeter::DisplayMode mode);

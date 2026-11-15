@@ -172,7 +172,7 @@ void HistoryPage::reload() {
 }
 void HistoryPage::setMonthly(bool monthly) { grouping_->setCurrentIndex(monthly ? 1 : 0); }
 void HistoryPage::receive(const HistoryResult& result) {
-    if (result.query.requestId != requested_) return;
+    if (result.query.channel != 0 || result.query.requestId != requested_) return;
     received_ = true; loading_ = false; result_ = result;
     if (!result.error.isEmpty()) {
         table_->setRowCount(0); chart_->setResult({}); summary_->setText("History unavailable for this query");

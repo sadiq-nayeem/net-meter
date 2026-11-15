@@ -7,12 +7,14 @@
 #include <algorithm>
 #include <cmath>
 #include <deque>
+#include <map>
 
 namespace netmeter {
 struct HistoryMailbox {
     QMutex mutex;
     std::deque<HistoryInterval> queue;
-    std::optional<HistoryQuery> query;
+    std::map<int,HistoryQuery> queries;
+    bool collectionLoss = false;
     HistoryStatus status;
     TimePoint enabledSince = Clock::now();
     bool wakeQueued = false;
@@ -29,13 +31,13 @@ public:
         timer_->start(); process();
     }
     void process() {
-        std::optional<HistoryQuery> query;
+        std::map<int,HistoryQuery> queries;
         bool clear = false;
         int retention = 365;
         {
             QMutexLocker lock(&mailbox_->mutex);
             mailbox_->wakeQueued = false; clear = mailbox_->clearRequested;
-            query.swap(mailbox_->query); retention = mailbox_->status.retentionDays;
+            queries.swap(mailbox_->queries); retention = mailbox_->status.retentionDays;
         }
         if (!ready_) ready_ = store_.open(path_);
         QString error = ready_ ? QString() : store_.error();
@@ -45,7 +47,7 @@ public:
             if (store_.clear()) {
                 lossMarked_ = false;
                 QMutexLocker lock(&mailbox_->mutex);
-                mailbox_->queue.clear(); mailbox_->status.dropped = 0;
+                mailbox_->queue.clear(); mailbox_->status.dropped = 0; mailbox_->collectionLoss = false;
                 mailbox_->clearRequested = false; mailbox_->enabledSince = Clock::now();
             } else error = store_.error();
         }
@@ -68,14 +70,14 @@ public:
             }
         }
         bool lost = false;
-        { QMutexLocker lock(&mailbox_->mutex); lost = mailbox_->status.dropped > 0; }
+        { QMutexLocker lock(&mailbox_->mutex); lost = mailbox_->status.dropped > 0 || mailbox_->collectionLoss; }
         if (ready_ && lost && !lossMarked_ && error.isEmpty()) {
             lossMarked_ = store_.noteCollectionLoss();
             if (!lossMarked_) error = store_.error();
         }
-        if (query) {
-            auto result = ready_ ? store_.query(*query) : HistoryResult();
-            result.query = *query;
+        for (const auto& [channel,query] : queries) {
+            auto result = ready_ ? store_.query(query) : HistoryResult();
+            result.query = query;
             if (!error.isEmpty()) result.error = error;
             emit resultReady(result);
         }
@@ -185,7 +187,20 @@ void HistoryService::configure(bool enabled, int retention) {
 }
 void HistoryService::request(HistoryQuery query) {
     if (stopped_) return;
-    { QMutexLocker lock(&mailbox_->mutex); mailbox_->query = std::move(query); }
+    if (query.channel < 0 || query.channel >= 8) return;
+    { QMutexLocker lock(&mailbox_->mutex); mailbox_->queries[query.channel] = std::move(query); }
+    wake();
+}
+void HistoryService::recordAccepted(HistoryInterval interval, TimePoint began) {
+    if (stopped_ || interval.interfaceId.isEmpty() || interval.measuredMs <= 0 || interval.measuredMs > 60000) return;
+    QMutexLocker lock(&mailbox_->mutex);
+    if (!mailbox_->status.enabled || mailbox_->clearRequested || began < mailbox_->enabledSince) return;
+    if (mailbox_->queue.size() >= maximumPending) ++mailbox_->status.dropped;
+    else mailbox_->queue.push_back(std::move(interval));
+}
+void HistoryService::noteCollectionLoss() {
+    if (stopped_) return;
+    { QMutexLocker lock(&mailbox_->mutex); mailbox_->collectionLoss = true; }
     wake();
 }
 void HistoryService::clear() {
