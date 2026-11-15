@@ -46,6 +46,27 @@ observational short desktop runs, not an extended-runtime or full-history-size
 benchmark. Both captures and normal exit succeeded. No working-set trimming or
 metric substitution was used.
 
+Hosted validation at implementation commit 0fcc7f1 passes all four Windows/MSVC
+and Ubuntu Debug/Release jobs:
+https://github.com/sadiq-nayeem/net-meter/actions/runs/43702625897
+Both non-publishing candidate jobs pass:
+https://github.com/sadiq-nayeem/net-meter/actions/runs/43702626178
+The AppImage successfully creates a schema-1 database with its bundled SQLite
+driver; a separate Python SQLite check verifies the schema after headless startup; native compositor interaction
+remains unvalidated. Local ZIP/NSIS SHA256 values match, the ZIP executable matches
+the tested Release and staged executable, and Qt6Sql/qsqlite are present. User
+history files are not included in the archive. The extracted Windows ZIP also passes CRC verification, native History startup,
+normal exit and schema-1 creation using only its bundled runtime. The installer
+was built, not installed.
+
+The shipped executable's final short resource run (SHA256 in performance-shipped/
+performance.json) measured 45.64–45.86 MiB working set, 13.03–13.23 MiB private commit,
+and 0.453125 CPU seconds over 30 seconds: 1.5104% of one logical processor or
+0.12587% of this 12-logical-processor machine's capacity. The whole-machine reading
+is below 1%; a one-core interpretation is above 1% in this observation. Earlier
+runs differ; no zero-CPU or universal resource claim is made. Normal timed capture
+and exit pass. Extended runtime and large retained datasets remain separate tests.
+
 ## 0.1.2 MVP performance follow-up — 2026-11-15
 
 Both requested features are explicitly queued in roadmap.md: saved daily/monthly

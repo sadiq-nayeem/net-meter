@@ -6,7 +6,7 @@ tests, recorded results, and relevant packaged output agree. Session statistics 
 | Order | Feature | Status | Acceptance |
 |---|---|---|---|
 | 1 | Lightweight, reliable MVP | In progress | 0.1.2 short-run meter memory target passes after the menu-font fix; finish desktop, hardware, extended-run, and dependency checks in the implementation plan. Keep unvalidated platforms explicit. |
-| 2 | Saved daily and monthly statistics | Implemented in 0.2.0; validation in progress | Store accepted byte deltas in SQLite; survive restarts; show daily/monthly download, upload and combined totals, charts, date ranges and per-interface filtering; export CSV; provide bounded retention and visible storage errors. |
+| 2 | Saved daily and monthly statistics | Implemented and validated in 0.2.0 | Store accepted byte deltas in SQLite; survive restarts; show daily/monthly download, upload and combined totals, charts, date ranges and per-interface filtering; export CSV; provide bounded retention and visible storage errors. |
 | 3 | Per-application usage, like Android | Next; requires validated collection design | An Apps page with application identity, current download/upload rates, session/day/month totals and sorting. Validate Windows first, then implement a separate Linux collector; show unavailable capabilities honestly. |
 | 4 | Billing cycles, quotas and alerts | Planned | Configurable cycle dates, usage thresholds, notifications without duplication, and tests around boundary/reset conditions. Requires persistent history. |
 | 5 | Reports and stopwatch | Planned | Date-range reports and separately resettable timed measurements, with export and clear scope. |

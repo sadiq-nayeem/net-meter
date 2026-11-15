@@ -41,8 +41,8 @@ The runnable Windows 0.2.0 candidate is
 validation and dependency audit. The older application folders are preserved.
 Exit a running older version before launching the new build; single-instance activation otherwise shows the existing process.
 
-Version 0.1.1 Linux x86-64 AppImage and Windows packages are available as private
-[candidate workflow artifacts](https://github.com/sadiq-nayeem/net-meter/actions/runs/43629385756).
+Version 0.2.0 Linux x86-64 AppImage and Windows packages are available as private
+[candidate workflow artifacts](https://github.com/sadiq-nayeem/net-meter/actions/runs/43702626178).
 The local Linux 0.1.1 candidate is `dist/linux/0.1.1/NetMeter-x86_64.AppImage`, with a SHA256
 file alongside it. Generated packages and local tools are excluded from Git.
 After copying the AppImage to Linux, run `chmod +x NetMeter-x86_64.AppImage` and
@@ -115,8 +115,9 @@ History, reports, alerts, quotas and stopwatch are planned for 1.0 after MVP val
 ## Saved history storage
 
 History uses `history.sqlite` in Qt's per-user local application data directory,
-or in the directory passed to `--data-dir`. Keep the SQLite file and its WAL/SHM
-companions together when backing up a running app; preferably exit NetMeter first.
+or in the directory passed to `--data-dir`. Exit NetMeter before copying the
+database for backup. Live backups require a SQLite-aware backup or consistent
+snapshot that includes its WAL; copying the database alone is insufficient.
 Older builds ignore the file. Clear saved history is separate from Reset session.
 Recent uncommitted traffic may be lost on an unexpected shutdown. Recording gaps
 and clock corrections are shown explicitly; these counters are not ISP billing
