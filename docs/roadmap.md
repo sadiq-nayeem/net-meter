@@ -7,9 +7,9 @@ tests, recorded results, and relevant packaged output agree. Session statistics 
 |---|---|---|---|
 | 1 | Lightweight, reliable MVP | In progress | 0.1.2 short-run meter memory target passes after the menu-font fix; finish desktop, hardware, extended-run, and dependency checks in the implementation plan. Keep unvalidated platforms explicit. |
 | 2 | Saved daily and monthly statistics | Implemented and validated in 0.2.0 | Store accepted byte deltas in SQLite; survive restarts; show daily/monthly download, upload and combined totals, charts, date ranges and per-interface filtering; export CSV; provide bounded retention and visible storage errors. |
-| 3 | Per-application usage, like Android | Next; requires validated collection design | An Apps page with application identity, current download/upload rates, session/day/month totals and sorting. Validate Windows first, then implement a separate Linux collector; show unavailable capabilities honestly. |
-| 4 | Billing cycles, quotas and alerts | Planned | Configurable cycle dates, usage thresholds, notifications without duplication, and tests around boundary/reset conditions. Requires persistent history. |
-| 5 | Reports and stopwatch | Planned | Date-range reports and separately resettable timed measurements, with export and clear scope. |
+| 3 | Per-application usage, like Android | Implemented in 0.3.0; final candidate checks in progress | An Apps page with application identity, current download/upload rates, session/day/month totals and sorting. Validate Windows first, then implement a separate Linux collector; show unavailable capabilities honestly. |
+| 4 | Billing cycles, quotas and alerts | Implemented in 0.3.0; final candidate checks in progress | Configurable cycle dates, usage thresholds, notifications without duplication, and tests around boundary/reset conditions. Requires persistent history. |
+| 5 | Reports and stopwatch | Implemented in 0.3.0; final candidate checks in progress | Date-range reports and separately resettable timed measurements, with export and clear scope. |
 
 ## Saved history requirements
 
@@ -49,3 +49,10 @@ as release gates. No unperformed check is marked passed and publication remains
 separately authorized.
 The detailed acceptance matrix and actual outcomes remain in
 [implementation-plan.md](implementation-plan.md) and [testing.md](testing.md).
+
+
+0.3.0 implements the five requested roadmap slices for Windows and Linux. The
+initial Windows/MSVC and Ubuntu Debug/Release CI run 43718611786 passed, including
+required privileged ETW/eBPF TCP/UDP IPv4/IPv6 attribution checks. Final helper,
+threshold persistence, weekly grouping and package checks are recorded in
+[testing.md](testing.md). Native desktop/hardware and publication gates remain.

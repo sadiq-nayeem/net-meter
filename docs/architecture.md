@@ -85,6 +85,40 @@ Other platform backends disable click-through visibly. Ordinary window closing
 hides reusable widgets; accepted close events let explicit application quit finish
 when Statistics is open. The application disables implicit last-window shutdown.
 
-No packet capture, administrator privileges, data upload, or external monitoring
-services. Interface counters include LAN and encapsulation; they are not billing
-records and are never indiscriminately summed.
+Interface monitoring requires no administrator privileges, packet capture, data
+upload or external service. Interface counters include LAN and encapsulation;
+they are not billing records and are never indiscriminately summed.
+
+## Application accounting and analysis tools (0.3.0)
+
+`AppAccounting`, `Stopwatch` and `AlertRules` are pure C++ models. The optional
+application collector is a separate Qt Core-only process: Windows ETW/TDH and
+Linux cgroup v2/libbpf CO-RE live in separate platform units. Only an explicitly
+started helper requests elevated permission. A bounded, authenticated local pipe
+carries normalized deltas; OS peer identity, configuration revisions, epochs,
+sequence numbers and monotonic timestamps guard scope and continuity. The GUI
+retains at most 2048 application identities. Helpers never read packet payloads,
+persist a service, or change traffic policy. See app-accounting.md for coverage,
+privileges, attribution limits and the Linux socket-owner accounting semantics.
+
+`app-usage.sqlite` is separate from interface history and reuses schema 1. It
+contains compound interface/application identities and accepted byte deltas, not
+process paths or raw events. Both databases share recording/retention preferences
+but have independent clear operations. Original schema-1 files stay compatible.
+History requests coalesce independently on at most eight consumer channels; app
+entity summaries are bounded. Calendar grouping supports days, ISO Monday weeks
+and months with date-range clipping; rates still use steady_clock exclusively.
+
+Reports compare equal-length calendar ranges with exact CSV and self-contained
+HTML/SVG exports. Quotas read interface history for explicit scope and a persisted
+billing timezone; day 29–31 clamps to the month's last date. Threshold decisions
+use integer arithmetic. GUI-thread QSettings persist plan/cycle delivery masks
+and a bounded 200-entry alert log. Daily/monthly thresholds and quota warnings do
+not re-arm merely because the app restarts, history is cleared, or tracking is
+toggled. Speed alerts require sustained valid samples and a monotonic cooldown;
+gaps, pause, stale updates and interface changes reset accumulation. Notifications
+are opt-in, with the local alert list remaining available without a tray.
+
+Stopwatch totals are independent of session/history reset. Only accepted intervals
+fully contained after Start/Resume count; elapsed and measured coverage are shown
+separately. It keeps at most 32 cumulative laps and resets on process exit.

@@ -47,8 +47,11 @@ jobs:
         shell: pwsh
         run: |
           $env:NETMETER_REQUIRE_APP_COLLECTOR = '1'
-          & "build/ci/${{ matrix.configuration }}/test_app_collector.exe" -o -,txt
+          & "build/ci/${{ matrix.configuration }}/test_app_collector.exe" -o app-native-results.xml,junitxml
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          [xml]$nativeResults = Get-Content app-native-results.xml
+          if ([int]$nativeResults.testsuite.tests -lt 6 -or [int]$nativeResults.testsuite.failures -ne 0 -or [int]$nativeResults.testsuite.skipped -ne 0) { throw 'Native ETW validation did not pass all traffic rows.' }
+          Write-Output "ETW native cases: $($nativeResults.testsuite.tests), failures: $($nativeResults.testsuite.failures), skipped: $($nativeResults.testsuite.skipped)"
       - name: Verify live eBPF app accounting (Linux)
         if: runner.os == 'Linux'
         run: sudo env NETMETER_REQUIRE_APP_COLLECTOR=1 build/ci/test_app_collector -o -,txt

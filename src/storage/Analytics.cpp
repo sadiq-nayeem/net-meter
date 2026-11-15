@@ -25,6 +25,15 @@ UsageSummary summarize(const HistoryResult& result) {
     }
     return sum;
 }
+int quotaCrossing(std::uint64_t used, std::uint64_t limit, int warning, unsigned& delivered, int critical) {
+    if (!limit) return 0;
+    critical = std::clamp(critical,2,100); warning = std::clamp(warning,1,critical-1);
+    const auto threshold = limit/100*unsigned(warning) + ((limit%100)*unsigned(warning)+99)/100;
+    const auto high = limit/100*unsigned(critical) + ((limit%100)*unsigned(critical)+99)/100;
+    if (used >= high && !(delivered&2)) { delivered|=3; return critical; }
+    if (used >= threshold && !(delivered&1)) { delivered|=1; return warning; }
+    return 0;
+}
 QString csvField(QString value) {
     const auto trim = value.trimmed();
     if (!trim.isEmpty() && QStringLiteral("=+-@").contains(trim.front())) value.prepend('\'');

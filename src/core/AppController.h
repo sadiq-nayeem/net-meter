@@ -31,6 +31,7 @@ private:
     QTimer timeout_, stale_;
     QString secret_, interface_, status_ = "Per-app collection is off. Saved app history remains available.";
     quint32 index_ = 0;
+    qint64 helperPid_ = 0;
     int revision_ = 0;
     bool paused_ = true, active_ = false, authenticated_ = false, elevated_ = false, restarting_ = false;
     TimePoint lastFrame_{};

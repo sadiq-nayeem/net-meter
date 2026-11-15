@@ -171,6 +171,12 @@ if(BUILD_TESTING)
         set_tests_properties(window_input PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows" TIMEOUT 90)
     endif()
     if(NETMETER_BUILD_APP)
+        qt_add_executable(test_collector_process tests/platform/CollectorProcessTests.cpp)
+        set_target_properties(test_collector_process PROPERTIES WIN32_EXECUTABLE FALSE)
+        target_link_libraries(test_collector_process PRIVATE Qt6::Network Qt6::Test)
+        add_dependencies(test_collector_process netmeter)
+        add_test(NAME collector_process COMMAND test_collector_process -o -,txt -o collector-process-results.xml,junitxml)
+        set_tests_properties(collector_process PROPERTIES TIMEOUT 40)
         add_test(NAME statistics_startup COMMAND netmeter
             --data-dir "${CMAKE_CURRENT_BINARY_DIR}/statistics-smoke-profile"
             --capture-view statistics --screenshot "${CMAKE_CURRENT_BINARY_DIR}/statistics-smoke.png" --capture-delay 1000)

@@ -11,6 +11,9 @@
 #ifdef Q_OS_WIN
 #include <windows.h>
 #include <shellapi.h>
+#else
+#include <sys/socket.h>
+#include <unistd.h>
 #endif
 namespace netmeter {
 AppController::AppController(QObject* parent) : QObject(parent) {
@@ -24,6 +27,15 @@ AppController::AppController(QObject* parent) : QObject(parent) {
     });
     connect(&server_, &QLocalServer::newConnection, this, [this] {
         auto* candidate = server_.nextPendingConnection();
+        bool allowed=false;
+#ifdef Q_OS_WIN
+        ULONG client=0;
+        allowed=GetNamedPipeClientProcessId(reinterpret_cast<HANDLE>(candidate->socketDescriptor()),&client) && qint64(client)==helperPid_;
+#else
+        struct ucred peer{};socklen_t length=sizeof(peer);
+        allowed=getsockopt(int(candidate->socketDescriptor()),SOL_SOCKET,SO_PEERCRED,&peer,&length)==0 && (peer.uid==getuid() || peer.uid==0);
+#endif
+        if(!allowed){candidate->abort();candidate->deleteLater();return;}
         if (socket_) { candidate->abort(); candidate->deleteLater(); return; }
         socket_ = candidate; socket_->setReadBufferSize(2 * 1024 * 1024);
         connect(socket_, &QLocalSocket::readyRead, this, &AppController::read);
@@ -59,14 +71,14 @@ void AppController::launch(bool elevated) {
 #endif
     QStringList args{"--app-collector", server_.fullServerName(), secret_};
     bool launched = false;
-    if (!elevated) launched = QProcess::startDetached(program, args);
+    if (!elevated) launched = QProcess::startDetached(program, args,QString(),&helperPid_);
     else {
 #ifdef Q_OS_WIN
         const auto parameters = QString("--app-collector \"%1\" %2").arg(server_.fullServerName(),secret_).toStdWString();
         const auto executable = program.toStdWString();
         SHELLEXECUTEINFOW info{}; info.cbSize = sizeof(info); info.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC;
         info.lpVerb = L"runas"; info.lpFile = executable.c_str(); info.lpParameters = parameters.c_str(); info.nShow = SW_HIDE;
-        launched = ShellExecuteExW(&info); if (info.hProcess) CloseHandle(info.hProcess);
+        launched = ShellExecuteExW(&info); if (info.hProcess) {helperPid_=GetProcessId(info.hProcess);CloseHandle(info.hProcess);}
 #else
         args.prepend(program); launched = QProcess::startDetached("pkexec", args);
 #endif
@@ -105,6 +117,7 @@ void AppController::read() {
         AppFrame frame; frame.epoch = object.value("epoch").toString().toStdString();
         frame.interfaceId = interface_.toStdString(); frame.sequence = object.value("sequence").toString().toULongLong(&okSeq);
         frame.seconds = object.value("seconds").toDouble(-1); frame.partial = object.value("partial").toBool(true);
+        frame.clockAdjusted = object.value("clockAdjusted").toBool();
         const auto utc = object.value("utc").toString().toLongLong(&okUtc);
         const auto ns = object.value("steady").toString().toLongLong(&okTime);
         frame.timestamp = TimePoint(std::chrono::duration_cast<Clock::duration>(std::chrono::nanoseconds(ns)));
@@ -126,5 +139,5 @@ void AppController::read() {
         emit changed();
     }
 }
-void AppController::resetSession() { accounting_.reset(); emit changed(); }
+void AppController::resetSession() { accounting_.reset(); ++revision_; if(authenticated_)sendConfiguration(); emit changed(); }
 }

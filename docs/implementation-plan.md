@@ -50,7 +50,7 @@ and Linux candidate workflow also passes, including packaged Linux headless star
 | 5 Desktop integration | In progress | ui/{SettingsDialog,TrayController,SingleInstance,StatisticsWindow}; platform desktop integration | Two-process activation, recovery, tray menu signals/fallback pass; autostart implemented | Login startup, native tray/window interaction and Linux compositor tests pending |
 | 6 MVP validation | In progress | tests; scripts/validate-runtime.py; docs/testing.md | Windows CTest, OS comparison and short resource measurements pass/recorded | Linux/hardware/extended runtime pending; 0.1.2 short-run meter memory target passes |
 | 7 History | Complete for the requested 0.2.0 slice | storage/{HistoryTypes,HistoryStore,HistoryService}; ui/HistoryPage; tests/storage | Exact accepted deltas, UTC/calendar grouping, retention/caps, thread ownership, retries, restart and error visibility | ADR 0003; platform/distribution release gates remain |
-| 8 Reports/alerts/stopwatch | Not started | Future reports/alerts | CSV, charts, quota cycles, deduplication, stopwatch tests | History schema and MVP validation |
+| 8 Applications/reports/alerts/stopwatch | Implemented; candidate validation in progress | core app/stopwatch/alert models; native collectors; ui/FeaturePages; storage/Analytics | Metadata attribution, history domains, reports/export, quota cycles, persisted warning deduplication, stopwatch/laps | Native permission dialogs, desktop/hardware and publication gates remain |
 | 9 Packaging | In progress | packaging; release workflow | Windows ZIP/NSIS and Linux AppImage generated in CI; packaged Linux startup passes; SHA256/license texts included | Exact dependency/source-provision audit and native desktop acceptance remain publication gates |
 
 ## Mandatory MVP acceptance matrix
@@ -107,7 +107,7 @@ behavior distinct from deterministic and headless validation.
 Release 0.1 is **not fully accepted**. The user authorized a push to the private
 repository https://github.com/sadiq-nayeem/net-meter; hosted CI now passes. Next:
 real Linux/Windows desktop/hardware tests and the exact dependency/source audit
-before publication. Saved history proceeds under the latest user direction (ADR 0003); per-app collection is next, with quotas/alerts/stopwatch still planned.
+before publication. Saved history proceeds under the latest user direction (ADR 0003); the 0.3.0 candidate implements per-app collection, quotas/alerts, reports and stopwatch under ADR 0004.
 
 ### Saved history milestone — 2026-11-15
 
@@ -125,3 +125,14 @@ or publication is inferred from these changes.
 hosted Windows/MSVC and Ubuntu Debug/Release all pass at 0fcc7f1. Candidate Windows
 and Linux packaging also pass, including creation of schema 1 from the bundled
 AppImage driver. Per-application collection is now the next feature milestone.
+
+
+### Remaining-feature implementation — 2026-11-15
+
+The user requests all remaining roadmap features for Windows and Linux (ADR 0004).
+Both native metadata collectors and all shared Statistics pages are implemented.
+Schema-1 interface history remains compatible; app history is a separate domain.
+The first cross-platform Debug/Release CI matrix and privileged TCP/UDP IPv4/IPv6
+attribution tests passed at 6a1950b (run 43718611786). Final validation, package
+paths and exact limitations are maintained in docs/testing.md. This is feature
+implementation, not a declaration that the original MVP publication gates passed.

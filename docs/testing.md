@@ -14,6 +14,20 @@ not live collector validation. Feature boundary cases, feature-page integration,
 storage/history, native window checks and history/statistics startup passed.
 Hosted privileged collector checks and updated packages are pending here.
 
+Follow-up: initial CI run 43718611786 at 6a1950b passed all four Windows/MSVC and
+Ubuntu Debug/Release jobs, including mandatory native ETW/eBPF TCP/UDP IPv4/IPv6
+accounting. The Linux privileged step reports 6 passed, 0 failed, 0 skipped.
+Windows required-mode execution also succeeded; final CI additionally checks its
+JUnit counts explicitly because console test output is not emitted on that host.
+
+Final feature Debug checks (including weekly year-edge clipping, configurable
+critical quota decisions, local peer checks, wrong-auth helper exit, disconnect
+shutdown, and daily/monthly/quota warning restart/toggle persistence): 11/11 CTest
+entries passed in 22.48 seconds. JUnit contains 101 Qt cases: 97 passed and four
+local ETW permission skips, plus the two independent application startup checks.
+Current native Windows page capture was inspected using the windows plugin;
+offscreen Windows screenshots have font boxes and are not visual acceptance.
+
 ## 0.2.0 saved history — 2026-11-15
 
 The user reports that the Windows build is working and explicitly requests the

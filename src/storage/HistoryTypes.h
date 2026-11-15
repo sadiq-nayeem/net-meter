@@ -33,6 +33,7 @@ struct HistoryQuery {
     int channel = 0; // Independent UI consumers may each coalesce their latest request.
     QString idPrefix;
     bool includeEntities = false;
+    bool weekly = false; // ISO weeks start on Monday; range edges remain clipped.
 };
 struct HistoryRow {
     QDate period;

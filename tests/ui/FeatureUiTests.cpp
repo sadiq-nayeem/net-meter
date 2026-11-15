@@ -2,11 +2,15 @@
 #include "ui/StatisticsWindow.h"
 #include "ui/TrayController.h"
 #include "storage/HistoryService.h"
+#include "storage/HistoryStore.h"
+#include <QCheckBox>
 #include <QDateEdit>
 #include <QLabel>
 #include <QListWidget>
 #include <QPushButton>
 #include <QSettings>
+#include <QSignalSpy>
+#include <QTableWidget>
 #include <QTemporaryDir>
 #include <QtTest>
 using namespace netmeter;
@@ -26,6 +30,27 @@ private slots:
         bool found=false;for(auto* label:watch->findChildren<QLabel*>())if(label->text().contains("4.00 KiB"))found=true;QVERIFY(found);
         QCOMPARE(update.session.downloaded,std::uint64_t(0)); // Independent measurement never changes the monitor session.
         pages.stop();QVERIFY(history.stop().error.isEmpty());QVERIFY(apps.stop().error.isEmpty());
+    }
+    void savedUsageAlertsSurviveRestartAndToggle(){
+        QTemporaryDir dir;QSettings settings(dir.filePath("preferences.ini"),QSettings::IniFormat);
+        settings.setValue("features/alerts/daily",0.001);settings.setValue("features/alerts/monthly",0.001);
+        settings.setValue("features/quota/enabled",true);settings.setValue("features/quota/gb",0.001);
+        const auto now=QDateTime::currentMSecsSinceEpoch();
+        {HistoryStore store;QVERIFY(store.open(dir.filePath("history.sqlite")));QVERIFY(store.append({{now,1000,"wifi","Wi-Fi",2000000,0,false}},"one",365,now));}
+        HistoryService history(dir.filePath("history.sqlite")),apps(dir.filePath("apps.sqlite"));
+        {
+            StatisticsWindow window;TrayController tray(&window);FeaturePages pages(window,history,apps,settings,tray);
+            auto* alerts=window.findChild<QWidget*>("alertsPage")->findChild<QTableWidget*>();QVERIFY(alerts);QTRY_COMPARE_WITH_TIMEOUT(alerts->rowCount(),3,5000);
+            QCheckBox* quota=nullptr;for(auto* check:window.findChildren<QCheckBox*>())if(check->text()=="Enable quota tracking")quota=check;QVERIFY(quota);
+            QSignalSpy results(&history,&HistoryService::resultReady);quota->setChecked(false);quota->setChecked(true);
+            QTRY_VERIFY_WITH_TIMEOUT(!results.isEmpty(),5000);QCOMPARE(alerts->rowCount(),3);pages.stop();
+        }
+        {
+            StatisticsWindow window;TrayController tray(&window);QSignalSpy results(&history,&HistoryService::resultReady);FeaturePages pages(window,history,apps,settings,tray);
+            QTRY_VERIFY_WITH_TIMEOUT(results.size()>=5,5000);
+            auto* alerts=window.findChild<QWidget*>("alertsPage")->findChild<QTableWidget*>();QVERIFY(alerts);QCOMPARE(alerts->rowCount(),3);pages.stop();
+        }
+        QVERIFY(history.stop().error.isEmpty());QVERIFY(apps.stop().error.isEmpty());
     }
 };
 QTEST_MAIN(FeatureUiTests)

@@ -2,11 +2,17 @@
 
 A lightweight, independently implemented Windows/Linux bandwidth meter written
 in C++20 and Qt 6 Widgets. Measures actual interface byte counters without packet
-capture, administrator privileges, telemetry or DU Meter components.
+capture, telemetry or DU Meter components. Ordinary interface monitoring requires no administrator privileges.
 
 MVP implementation is under validation. See [implementation status](docs/implementation-plan.md)
 and [executed test results](docs/testing.md); Linux desktop compatibility and release
 readiness must not be inferred from the presence of CI or packaging files.
+
+Version 0.3.0 adds Applications, Reports, Data plan, Alerts and Stopwatch pages
+in the full Statistics window on Windows and Linux. Saved history now also has
+weekly grouping. Application accounting is optional and requests OS permission;
+its saved day/month ranges stay separate from interface totals. See
+[accounting permissions and coverage](docs/app-accounting.md).
 
 Version 0.2.0 adds **Saved history** to Statistics: daily/monthly charts and totals,
 date/interface filters, history CSV, recording controls, and 30–1095-day retention
@@ -35,16 +41,15 @@ launch NetMeter again to restore interactive input. Statistics remains interacti
 Enable **Always on top** as well when you want the meter to stay above other apps.
 Other platform backends show click-through as unavailable.
 
-The runnable Windows 0.2.0 candidate is
-`dist/NetMeter-0.2.0/bin/netmeter.exe`; ZIP and NSIS installer candidates are in
+The runnable Windows 0.3.0 candidate is
+`dist/NetMeter-0.3.0/bin/netmeter.exe`; ZIP and NSIS installer candidates are in
 `dist/`. They include the Qt runtime. Publication is still gated by the remaining
 validation and dependency audit. The older application folders are preserved.
 Exit a running older version before launching the new build; single-instance activation otherwise shows the existing process.
 
-Version 0.2.0 Linux x86-64 AppImage and Windows packages are available as private
-[candidate workflow artifacts](https://github.com/sadiq-nayeem/net-meter/actions/runs/43702626178).
-The local Linux 0.1.1 candidate is `dist/linux/0.1.1/NetMeter-x86_64.AppImage`, with a SHA256
-file alongside it. Generated packages and local tools are excluded from Git.
+Updated Linux x86-64 AppImage and Windows packages are built as private
+[candidate workflow artifacts](https://github.com/sadiq-nayeem/net-meter/actions/workflows/release.yml).
+The Linux 0.3.0 candidate is kept in `dist/linux/0.3.0/`, with its SHA256 file. Generated packages and local tools are excluded from Git.
 After copying the AppImage to Linux, run `chmod +x NetMeter-x86_64.AppImage` and
 `./NetMeter-x86_64.AppImage`. Ubuntu builds/tests and packaged headless startup
 pass; native Wayland/X11 desktop validation remains pending.
@@ -75,7 +80,7 @@ MinGW and MSVC Qt libraries.
 Ubuntu 24.04:
 
 ```sh
-sudo apt-get install build-essential cmake ninja-build qt6-base-dev qt6-base-dev-tools qt6-wayland libqt6sql6-sqlite libgl1-mesa-dev libxkbcommon-dev
+sudo apt-get install build-essential cmake ninja-build qt6-base-dev qt6-base-dev-tools qt6-wayland libqt6sql6-sqlite libgl1-mesa-dev libxkbcommon-dev clang libbpf-dev libelf-dev pkg-config
 cmake --preset debug
 cmake --build --preset debug --parallel 4
 ctest --preset debug
@@ -110,7 +115,7 @@ See [platform limitations](docs/platform-support.md).
 The manually triggered release workflow builds candidates without publishing.
 MIT covers application source. Dynamic Qt and runtime dependencies carry separate
 obligations; read [third-party notices](THIRD_PARTY_NOTICES.md) before distribution.
-History, reports, alerts, quotas and stopwatch are planned for 1.0 after MVP validation.
+History, application usage, reports, alerts, quotas and stopwatch are implemented for the 0.3.0 candidate. Formal release acceptance remains gated by the checks above.
 
 ## Saved history storage
 
@@ -121,4 +126,27 @@ snapshot that includes its WAL; copying the database alone is insufficient.
 Older builds ignore the file. Clear saved history is separate from Reset session.
 Recent uncommitted traffic may be lost on an unexpected shutdown. Recording gaps
 and clock corrections are shown explicitly; these counters are not ISP billing
-records. Per-app usage is next on the roadmap and is not part of 0.2.0.
+records. Per-app usage uses a separate `app-usage.sqlite`; back it up with the same care.
+
+## Statistics tools
+
+- **Applications:** explicitly Start collection; Windows may prompt through UAC,
+  Linux through polkit (`pkexec`). A compatible Linux cgroup v2/BTF kernel is
+  required. Sort session rates/totals, choose saved daily/monthly/custom ranges,
+  export CSV, and stop collection independently. Unattributed traffic stays visible.
+- **Reports:** choose dates and interface scope, compare the preceding range,
+  inspect daily coverage and charts, and export CSV or a standalone HTML report.
+- **Data plan:** enable a GB allowance, billing day, download/upload metric and
+  interface scope. Configure early/critical percentages. Remaining usage is an
+  estimate from recorded samples, not an ISP allowance.
+- **Alerts:** configure sustained speed, daily/monthly usage thresholds, optional
+  connection loss and cooldown. Desktop notifications are off by default; alerts
+  also stay in a local list with CSV export. Period warnings survive restarts.
+- **Stopwatch:** Start/Pause/Resume/Reset, byte totals, measured averages, coverage,
+  up to 32 cumulative laps and CSV. Elapsed includes network gaps while running;
+  stopwatch state resets on exit without erasing saved history.
+
+Global history recording and retention also apply to app history. Collection
+starts only when requested; historical per-app data cannot be recovered from
+ordinary interface counters. Native UAC/polkit, Wayland/X11 desktop behavior,
+VPN/hardware transitions and extended resource validation remain separate checks.

@@ -17,8 +17,16 @@ and depends on compositor support. X11 stacking hints also remain WM requests.
 Monitor removal clamps visible geometry on supported positioning platforms.
 
 Linux requires 64-bit interface statistics (available on supported target kernels).
-No root permission is needed. VPN split-default routes (/1 rather than /0), policy
+No root permission is needed for interface monitoring. VPN split-default routes (/1 rather than /0), policy
 routing tables and simultaneous IPv4/IPv6 routes can make automatic selection an
 approximation; manual selection is authoritative. Linux IDs may change when links
 are recreated. No ARM-specific assumptions are intended, but ARM64 is untested.
 Multipath routes without a single RTA_OIF also use automatic-selection fallback.
+
+
+Optional per-app collection in 0.3.0 uses elevated ETW on Windows and cgroup v2
+BPF/libbpf on Linux. Runtime capability and permission failures are visible and do
+not disable ordinary monitoring. See [app-accounting.md](app-accounting.md).
+Shared reports, billing cycles, alerts, saved app ranges and stopwatch are Qt
+Widgets on both platforms. Hosted live collector tests pass for TCP/UDP and
+IPv4/IPv6; these do not prove native desktop permission dialogs or compositor UI.

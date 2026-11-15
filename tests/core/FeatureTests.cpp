@@ -69,6 +69,15 @@ private slots:
         QCOMPARE(csvField("=HYPERLINK(\"bad\")"),QString("\"'=HYPERLINK(\"\"bad\"\")\""));
         current.error="Disk failure";QVERIFY(reportHtml(current,previous).isEmpty());
     }
+    void quotaWarningsDeduplicateUntilNewCycle(){
+        unsigned delivered=0;QCOMPARE(quotaCrossing(799,1000,80,delivered),0);QCOMPARE(quotaCrossing(800,1000,80,delivered),80);
+        QCOMPARE(quotaCrossing(900,1000,80,delivered),0);QCOMPARE(quotaCrossing(1000,1000,80,delivered),100);
+        QCOMPARE(quotaCrossing(0,1000,80,delivered),0);QCOMPARE(quotaCrossing(1200,1000,80,delivered),0);
+        delivered=0;QCOMPARE(quotaCrossing(UINT64_MAX,UINT64_MAX,99,delivered),100);QCOMPARE(delivered,3U);
+        QCOMPARE(quotaCrossing(UINT64_MAX-1,UINT64_MAX,99,delivered),0);
+        delivered=0;QCOMPARE(quotaCrossing(0,0,80,delivered),0);
+        delivered=0;QCOMPARE(quotaCrossing(950,1000,80,delivered,95),95);QCOMPARE(quotaCrossing(1000,1000,80,delivered,95),0);
+    }
     void appHistoryDomainAndPrefixes(){
         QTemporaryDir dir;HistoryStore store;QVERIFY(store.open(dir.filePath("apps.sqlite")));const auto now=QDateTime(QDate(2024,3,1),QTime(12,0),QTimeZone::utc()).toMSecsSinceEpoch();
         const auto separator=QChar(0x1f);std::vector<HistoryInterval> rows{{now,1000,QString("wifi")+separator+"a","App A",100,50,false},{now,1000,QString("vpn")+separator+"a","App A",900,450,false},{now,1000,QString("wifi")+separator+"b","App B",200,100,false}};
@@ -80,6 +89,13 @@ private slots:
         for(int n=0;n<4;++n){HistoryQuery query;query.channel=n;query.requestId=100+n;query.from=query.through=QDate::currentDate();service.request(query);}
         QTRY_COMPARE_WITH_TIMEOUT(spy.size(),4,5000);QSet<int> channels;
         for(const auto& values:spy)channels.insert(qvariant_cast<HistoryResult>(values[0]).query.channel);QCOMPARE(channels.size(),4);QVERIFY(service.stop().error.isEmpty());
+    }
+    void weeklyGroupingClipsRangeAcrossYear(){
+        QTemporaryDir dir;HistoryStore store;QVERIFY(store.open(dir.filePath("history.sqlite")));
+        const auto end=QDateTime(QDate(2025,1,6),QTime(12,0),QTimeZone::utc()).toMSecsSinceEpoch();
+        QVERIFY(store.append({{end-7*86400000LL,1000,"wifi","Wi-Fi",100,10,false},{end-6*86400000LL,1000,"wifi","Wi-Fi",200,20,false},{end,1000,"wifi","Wi-Fi",300,30,false}},"one",365,end));
+        HistoryQuery query;query.from=QDate(2024,12,31);query.through=QDate(2025,1,6);query.zone=QTimeZone::utc();query.weekly=true;
+        const auto result=store.query(query);QVERIFY(result.error.isEmpty());QCOMPARE(result.rows.size(),std::size_t(2));QCOMPARE(result.rows[0].period,QDate(2024,12,30));QCOMPARE(result.rows[0].downloaded,std::uint64_t(200));QCOMPARE(result.rows[1].downloaded,std::uint64_t(300));
     }
 };
 QTEST_GUILESS_MAIN(FeatureTests)

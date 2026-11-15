@@ -178,6 +178,7 @@ HistoryResult HistoryStore::query(const HistoryQuery& request) {
     while (query.next()) {
         auto date = QDateTime::fromMSecsSinceEpoch(query.value(0).toLongLong(), request.zone).date();
         if (request.monthly) date = QDate(date.year(), date.month(), 1);
+        else if(request.weekly)date=date.addDays(1-date.dayOfWeek());
         auto& row = rows[date]; row.period = date;
         std::uint64_t rx = 0, tx = 0;
         bool durationValid = false;

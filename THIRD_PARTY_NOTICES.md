@@ -3,6 +3,17 @@
 NetMeter source is MIT licensed. Its logo and UI assets were created independently.
 No DU Meter code, assets, screenshots or executables are included or required.
 
+Linux per-app accounting dynamically links libbpf (LGPL-2.1 / BSD-2-Clause as
+specified by the relevant upstream files) and its libelf/zlib dependencies. The
+small NetMeter BPF program is independently written and dual licensed
+BSD-2-Clause / GPL-2.0-only; it uses the GPL-compatible BPF license identifier.
+Its source is src/platform/linux/app_accounting.bpf.c and AppBpfTypes.h. Preserve
+the exact dependency notices and corresponding-source obligations when packaging.
+Upstream source/license inventory: https://github.com/libbpf/libbpf and
+https://sourceware.org/elfutils/. These additions do not waive the publication
+audit below. Windows ETW/IP Helper/TDH use the operating-system APIs, not a bundled
+capture driver or third-party monitoring service.
+
 Qt Core, Gui, Widgets, Network and SQL are dynamically linked. Qt Test is used only in
 development. These modules are available under LGPLv3 / GPL alternatives or a
 commercial license; check the exact build and bundled third-party components.

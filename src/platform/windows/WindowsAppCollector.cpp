@@ -8,6 +8,7 @@
 #include <iphlpapi.h>
 #include <QFileInfo>
 #include <QUuid>
+#include <QRegularExpression>
 #include <map>
 #include <mutex>
 #include <thread>
@@ -35,6 +36,25 @@ QByteArray sidFor(DWORD pid) {
     }
     if (process) CloseHandle(process);
     return sid;
+}
+void removeAbandonedSessions() {
+    constexpr ULONG capacity=128;
+    std::vector<std::vector<char>> storage(capacity,std::vector<char>(sizeof(EVENT_TRACE_PROPERTIES)+2048*sizeof(wchar_t)));
+    std::array<EVENT_TRACE_PROPERTIES*,capacity> sessions{};
+    for(ULONG n=0;n<capacity;++n){sessions[n]=reinterpret_cast<EVENT_TRACE_PROPERTIES*>(storage[n].data());sessions[n]->Wnode.BufferSize=ULONG(storage[n].size());sessions[n]->LoggerNameOffset=sizeof(EVENT_TRACE_PROPERTIES);}
+    ULONG count=0;const auto result=QueryAllTracesW(sessions.data(),capacity,&count);if(result!=ERROR_SUCCESS && result!=ERROR_MORE_DATA)return;
+    const QRegularExpression pattern("^NetMeterApps-(\\d+)-(\\d+)-[0-9a-f-]{36}$");
+    for(ULONG n=0;n<std::min(count,capacity);++n){auto* entry=sessions[n];
+        const auto* name=reinterpret_cast<const wchar_t*>(storage[n].data()+entry->LoggerNameOffset);
+        const auto match=pattern.match(QString::fromWCharArray(name));if(!match.hasMatch())continue;
+        const auto pid=match.captured(1).toULong();const auto birth=match.captured(2).toULongLong();
+        HANDLE process=OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION,FALSE,DWORD(pid));bool abandoned=false;
+        if(process){FILETIME created{},exited{},kernel{},user{};DWORD status=STILL_ACTIVE;
+            if(GetProcessTimes(process,&created,&exited,&kernel,&user)&&GetExitCodeProcess(process,&status))abandoned=fileTime(created)!=birth || status!=STILL_ACTIVE;
+            CloseHandle(process);}
+        else abandoned=GetLastError()==ERROR_INVALID_PARAMETER;
+        if(abandoned)ControlTraceW(0,name,entry,EVENT_TRACE_CONTROL_STOP);
+    }
 }
 class WindowsAppCollector final : public AppCollectorBackend {
     struct Raw { quint64 rx = 0, tx = 0, first = 0; };
@@ -95,14 +115,19 @@ class WindowsAppCollector final : public AppCollectorBackend {
             result = GetAdaptersAddresses(AF_UNSPEC, GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER, nullptr, adapters, &size);
         }
         std::vector<QByteArray> addresses;
+        std::map<QByteArray,ULONG> owners;
         if (result == NO_ERROR) for (auto* a = adapters; a; a = a->Next) {
-            if (a->IfIndex != index_ && a->Ipv6IfIndex != index_) continue;
             for (auto* u = a->FirstUnicastAddress; u; u = u->Next) {
                 const auto* sa = u->Address.lpSockaddr;
-                if (sa->sa_family == AF_INET) addresses.emplace_back(reinterpret_cast<const char*>(&reinterpret_cast<const sockaddr_in*>(sa)->sin_addr), 4);
-                if (sa->sa_family == AF_INET6) addresses.emplace_back(reinterpret_cast<const char*>(&reinterpret_cast<const sockaddr_in6*>(sa)->sin6_addr), 16);
+                QByteArray address;ULONG owner=0;
+                if (sa->sa_family == AF_INET) { address=QByteArray(reinterpret_cast<const char*>(&reinterpret_cast<const sockaddr_in*>(sa)->sin_addr),4);owner=a->IfIndex; }
+                if (sa->sa_family == AF_INET6) { address=QByteArray(reinterpret_cast<const char*>(&reinterpret_cast<const sockaddr_in6*>(sa)->sin6_addr),16);owner=a->Ipv6IfIndex; }
+                if(address.isEmpty())continue;
+                auto [it,inserted]=owners.emplace(address,owner);
+                if(!inserted && it->second!=owner)it->second=0; // Ambiguous local addresses cannot identify an interface.
             }
         }
+        for(const auto& [address,owner]:owners)if(owner==index_ && index_)addresses.push_back(address);
         std::lock_guard lock(mutex_); addresses_ = std::move(addresses);
         if (result != NO_ERROR) ++localLost_;
     }
@@ -119,7 +144,9 @@ public:
             }
             CloseHandle(token);
         }
-        name_ = QString("NetMeterApps-%1-%2").arg(GetCurrentProcessId()).arg(QUuid::createUuid().toString(QUuid::WithoutBraces)).toStdWString();
+        removeAbandonedSessions();
+        FILETIME created{},exited{},kernel{},user{};GetProcessTimes(GetCurrentProcess(),&created,&exited,&kernel,&user);
+        name_ = QString("NetMeterApps-%1-%2-%3").arg(GetCurrentProcessId()).arg(fileTime(created)).arg(QUuid::createUuid().toString(QUuid::WithoutBraces)).toStdWString();
         properties_.assign(sizeof(EVENT_TRACE_PROPERTIES) + (name_.size() + 1) * sizeof(wchar_t), 0);
         auto* p = properties(); p->Wnode.BufferSize = ULONG(properties_.size());
         p->Wnode.Flags = WNODE_FLAG_TRACED_GUID; p->Wnode.ClientContext = 1;

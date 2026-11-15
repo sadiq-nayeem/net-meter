@@ -12,6 +12,8 @@ struct UsageSummary {
     bool saturated = false;
 };
 UsageSummary summarize(const HistoryResult& result);
+// Returns 0, warning percent, or critical percent. Bits 1/2 persist delivery.
+int quotaCrossing(std::uint64_t used, std::uint64_t limit, int warningPercent, unsigned& delivered, int criticalPercent=100);
 QString csvField(QString value);
 QByteArray reportHtml(const HistoryResult& current, const HistoryResult& previous);
 }

@@ -29,18 +29,19 @@ QString field(QString text) {
     if (!text.trimmed().isEmpty() && QStringLiteral("=+-@").contains(text.trimmed().front())) text.prepend('\'');
     text.replace('"', "\"\""); return '"' + text + '"';
 }
-QString periodText(QDate date, bool monthly) { return date.toString(monthly ? "yyyy-MM" : "yyyy-MM-dd"); }
+QString periodText(QDate date, bool monthly, bool weekly=false) { return (weekly&&!monthly?QString("Week of "):QString())+date.toString(monthly ? "yyyy-MM" : "yyyy-MM-dd"); }
 std::vector<QDate> periods(const HistoryQuery& query) {
     std::vector<QDate> result;
     if (!query.from.isValid() || query.from > query.through || query.from.daysTo(query.through) > 1095) return result;
     auto date = query.monthly ? QDate(query.from.year(), query.from.month(), 1) : query.from;
-    while (date <= query.through) { result.push_back(date); date = query.monthly ? date.addMonths(1) : date.addDays(1); }
+    if(query.weekly&&!query.monthly)date=date.addDays(1-date.dayOfWeek());
+    while (date <= query.through) { result.push_back(date); date = query.monthly ? date.addMonths(1) : date.addDays(query.weekly?7:1); }
     return result;
 }
 QString coverage(const HistoryRow& row, const HistoryQuery& query) {
     if (row.clockAdjusted) return "Clock adjusted";
     const auto first = std::max(row.period, query.from);
-    const auto next = query.monthly ? row.period.addMonths(1) : row.period.addDays(1);
+    const auto next = query.monthly ? row.period.addMonths(1) : row.period.addDays(query.weekly?7:1);
     const auto last = std::min(next, query.through.addDays(1));
     const auto milliseconds = first.startOfDay(query.zone).msecsTo(last.startOfDay(query.zone));
     return milliseconds > 0 ? QString::number(std::clamp(100.0 * row.measuredMs / milliseconds, 0.0, 100.0), 'f', 2) + "%" : QStringLiteral("—");
@@ -77,17 +78,17 @@ protected:
             if (!row.downloaded && !row.uploaded) painter.fillRect(QRectF(x, plot.bottom() - 2, std::max(0.5, span * 0.76), 2), down_);
         }
         painter.setPen(text);
-        painter.drawText(QRectF(0, height() - 18, width(), 18), Qt::AlignLeft, periodText(dates.front(), result_.query.monthly));
-        painter.drawText(QRectF(0, height() - 18, width(), 18), Qt::AlignRight, periodText(dates.back(), result_.query.monthly));
+        painter.drawText(QRectF(0, height() - 18, width(), 18), Qt::AlignLeft, periodText(dates.front(), result_.query.monthly, result_.query.weekly));
+        painter.drawText(QRectF(0, height() - 18, width(), 18), Qt::AlignRight, periodText(dates.back(), result_.query.monthly, result_.query.weekly));
         painter.drawText(QRectF(0, 0, width(), 20), Qt::AlignRight, formatBytes(maximum));
     }
     void mouseMoveEvent(QMouseEvent* event) override {
         const auto dates = periods(result_.query);
         if (dates.empty() || width() <= 4) return;
         const auto index = std::clamp(static_cast<int>((event->position().x() - 2) * dates.size() / (width() - 4)), 0, static_cast<int>(dates.size()) - 1);
-        QString text = periodText(dates[index], result_.query.monthly) + " · No saved samples";
+        QString text = periodText(dates[index], result_.query.monthly, result_.query.weekly) + " · No saved samples";
         for (const auto& row : result_.rows) if (row.period == dates[index]) {
-            text = periodText(row.period, result_.query.monthly) + "\nDownload: " + formatBytes(static_cast<double>(row.downloaded))
+            text = periodText(row.period, result_.query.monthly, result_.query.weekly) + "\nDownload: " + formatBytes(static_cast<double>(row.downloaded))
                  + "\nUpload: " + formatBytes(static_cast<double>(row.uploaded)); break;
         }
         QToolTip::showText(event->globalPosition().toPoint(), text, this);
@@ -113,7 +114,7 @@ HistoryPage::HistoryPage(QWidget* parent) : QWidget(parent) {
     queryTimer_ = new QTimer(this); queryTimer_->setSingleShot(true); queryTimer_->setInterval(200);
     connect(queryTimer_, &QTimer::timeout, this, &HistoryPage::reload);
     for (auto* date : {from_, through_}) connect(date, &QDateEdit::dateChanged, this, [this] { loading_ = true; queryTimer_->start(); });
-    grouping_ = new QComboBox(this); grouping_->setObjectName("historyGrouping"); grouping_->addItems({"Daily", "Monthly"}); grouping_->setAccessibleName("History grouping");
+    grouping_ = new QComboBox(this); grouping_->setObjectName("historyGrouping"); grouping_->addItems({"Daily", "Monthly", "Weekly (Mon–Sun)"}); grouping_->setAccessibleName("History grouping");
     controls->addWidget(from_); auto* to = new QLabel("to", this); to->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
     controls->addWidget(to); controls->addWidget(through_); controls->addWidget(grouping_);
     auto* refresh = new QPushButton("Apply / refresh", this); connect(refresh, &QPushButton::clicked, this, &HistoryPage::reload); controls->addWidget(refresh);
@@ -167,6 +168,7 @@ void HistoryPage::reload() {
     HistoryQuery query;
     query.requestId = ++requested_; query.from = from_->date(); query.through = through_->date();
     query.monthly = grouping_->currentIndex() == 1; query.interfaceId = interfaces_->currentData().toString();
+    query.weekly = grouping_->currentIndex() == 2;
     query.zone = QTimeZone::systemTimeZone();
     emit queryRequested(query);
 }
@@ -195,7 +197,7 @@ void HistoryPage::receive(const HistoryResult& result) {
     for (int i = 0; i < static_cast<int>(dates.size()); ++i) {
         const auto found = rows.find(dates[i]); const bool present = found != rows.end();
         const auto row = present ? found->second : HistoryRow();
-        const QStringList values{periodText(dates[i], result.query.monthly), present ? formatBytes(static_cast<double>(row.downloaded)) : QStringLiteral("—"),
+        const QStringList values{periodText(dates[i], result.query.monthly, result.query.weekly), present ? formatBytes(static_cast<double>(row.downloaded)) : QStringLiteral("—"),
             present ? formatBytes(static_cast<double>(row.uploaded)) : QStringLiteral("—"),
             present ? formatBytes(static_cast<double>(row.downloaded) + static_cast<double>(row.uploaded)) : QStringLiteral("—"),
             present ? QString::number(row.measuredMs / 1000.0, 'f', 1) + " s" : "No saved samples", present ? coverage(row, result.query) : QStringLiteral("—")};
@@ -222,10 +224,10 @@ QByteArray HistoryPage::csvSnapshot() const {
     std::map<QDate, HistoryRow> rows; for (const auto& row : result_.rows) rows[row.period] = row;
     for (auto date : periods(result_.query)) {
         const auto found = rows.find(date);
-        if (found == rows.end()) append({periodText(date, result_.query.monthly), QString::fromUtf8(result_.query.zone.id()), result_.query.interfaceId, {}, {}, {}, "Not recorded", {}, {}});
+        if (found == rows.end()) append({periodText(date, result_.query.monthly, result_.query.weekly), QString::fromUtf8(result_.query.zone.id()), result_.query.interfaceId, {}, {}, {}, "Not recorded", {}, {}});
         else {
             const auto& row = found->second;
-            append({periodText(date, result_.query.monthly), QString::fromUtf8(result_.query.zone.id()), result_.query.interfaceId,
+            append({periodText(date, result_.query.monthly, result_.query.weekly), QString::fromUtf8(result_.query.zone.id()), result_.query.interfaceId,
                     QString::number(row.downloaded), QString::number(row.uploaded), QString::number(row.measuredMs / 1000.0, 'f', 3),
                     coverage(row, result_.query), row.clockAdjusted ? "Yes" : "No", row.saturated ? "Yes" : "No"});
         }

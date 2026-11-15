@@ -12,6 +12,7 @@ struct AppFrame {
     std::chrono::system_clock::time_point utc;
     double seconds = 0;
     bool partial = false;
+    bool clockAdjusted = false;
     std::vector<AppDelta> entries;
 };
 struct AppUsage {
