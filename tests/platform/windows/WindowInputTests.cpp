@@ -69,8 +69,17 @@ private slots:
         StatisticsWindow statistics;
         statistics.restoreWindowGeometry({}, QSize(4000, 2000));
         statistics.show();
-        QTest::qWait(30);
-        QVERIFY(statistics.screen()->availableGeometry().contains(statistics.frameGeometry()));
+        QVERIFY(QTest::qWaitForWindowExposed(&statistics));
+        // Native frame/DPI geometry and the queued screen fit settle through the
+        // event loop, rather than within a fixed 30 ms on every desktop.
+        const auto geometryDetails = [&] {
+            QString text;
+            QDebug(&text) << "Available:" << statistics.screen()->availableGeometry()
+                          << "frame:" << statistics.frameGeometry();
+            return text.toUtf8();
+        };
+        QTRY_VERIFY2_WITH_TIMEOUT(statistics.screen()->availableGeometry().contains(statistics.frameGeometry()),
+                                 geometryDetails().constData(), 2000);
         AppSettings settings;
         for (auto mode : {DisplayMode::Graph, DisplayMode::Mini, DisplayMode::Vertical}) {
             settings.mode = mode; settings.clickThrough = true;

@@ -1,4 +1,14 @@
-# 0.1.0 candidate
+# NetMeter candidates
+
+## 0.1.2 MVP performance update
+
+- Avoided a costly Windows font fallback triggered by the meter menu glyph. The
+  measured default-meter working set stayed near 44.9 MiB, versus roughly 75–92 MiB
+  across old-build observations on the test machine; extended runtime and other desktops remain separate acceptance items.
+- Runtime measurements now identify the exact executable and use isolated profiles.
+- Native geometry tests wait for window exposure and settled frame bounds.
+- Added the ordered roadmap with explicit daily/monthly history and per-app usage
+  requirements. Both remain planned behind MVP acceptance.
 
 ## 0.1.1 usability update
 

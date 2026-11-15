@@ -1,5 +1,62 @@
 # Validation log â€” 2026-11-14
 
+## 0.1.2 MVP performance follow-up — 2026-11-15
+
+Both requested features are explicitly queued in roadmap.md: saved daily/monthly
+history, followed by per-application statistics. The MVP gate remains in effect.
+The first implementation item is the open default-meter memory target.
+
+The packaged 0.1.1 baseline on the same Windows host measured 91.57–91.59 MiB
+working set over 30.015 seconds after a five-second warmup. CPU time was 0.078125
+seconds (0.2603% of one logical processor / 0.02169% of 12-processor capacity).
+Private commit was 32.0 MiB; it is not substituted for working set.
+
+Qt font diagnostics showed fallback from Segoe UI. QRawFont confirmed that U+22EF
+(the meter menu's mathematical midline ellipsis) is missing from that font, while
+U+2026 (ordinary ellipsis) and the down arrow are supported. An isolated QLabel
+probe without font preloading measured 36.61 / 78.81 / 36.66 MiB for ordinary /
+midline / ordinary ellipsis runs, respectively. Font preloading altered the
+behavior, so it was removed from the A/B probe. The production change uses the
+ordinary ellipsis; normal font fallback for adapter names and other text stays on.
+See Qt's font-matching documentation: https://doc.qt.io/qt-6/qfont.html
+
+The staged 0.1.2 Release build measured 44.80–44.94 MiB working set and 11.79–11.91
+MiB private commit over a 30.0-second interval after five seconds warmup. This
+passes the <80 MiB default-meter target in this short run. CPU time reported no
+increment during the interval; that is not proof of literally zero CPU use.
+Statistics was constructed but not opened, matching normal meter startup. This is
+not a bound on the cost of an open Statistics window, every machine, or long runs.
+No working-set trimming, generated traffic, user-process termination, or measurement
+metric substitution was used. The bundled runtime launched, captured real data,
+and exited normally with development Qt removed from PATH.
+
+The runtime harness now requires --executable, records its SHA256, uses unique
+profiles/captures, accepts bounded timing options, reports both CPU denominators
+and both memory metrics, and cleans up only its own validation child on failure.
+Help, Python compilation and rejection of zero/NaN/overlong timing inputs pass.
+Example (psutil installed in the local development Python environment):
+
+```powershell
+.tools/venv/Scripts/python.exe scripts/validate-runtime.py --executable dist/NetMeter-0.1.2/bin/netmeter.exe --output build/validation-v012/after
+```
+
+Logs, font probes, screenshots and measurements are ignored under
+build/validation-v012. The user's existing application folders remain untouched.
+The initial Debug run caught a native screen-fit assertion checking after a fixed
+30 ms; the test now waits for window exposure and eventual containment, retaining
+the same assertion and reporting both available/frame rectangles on failure.
+The full rerun passes all five CTest entries in Debug (17.03 seconds) and Release
+(15.47 seconds): 24 core, 3 provider, 17 UI and 7 native Windows cases, plus the
+independent headless Statistics startup/exit check; zero failures or skips.
+A second old-build run with the revised harness measured 74.96–75.13 MiB and
+0.390625 CPU seconds over 30 seconds (1.3021% of one core / 0.1085% of machine
+capacity). Its variation from the first baseline reinforces that these desktop
+runs are observational, not a controlled cross-machine benchmark. A repeated
+0.1.2 run stayed at 44.85–44.86 MiB (private commit 11.95–11.96 MiB), again reporting
+no CPU-time increment in its 30-second interval. Normal capture/exit succeeded.
+Final Windows ZIP and NSIS candidates have independently verified SHA256 values;
+the ZIP executable matches the staged and tested Release executable.
+
 ## 0.1.1 follow-up validation â€” 2026-11-15
 
 The user requested Windows click-through and a full Statistics window. Changes

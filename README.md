@@ -8,6 +8,9 @@ MVP implementation is under validation. See [implementation status](docs/impleme
 and [executed test results](docs/testing.md); Linux desktop compatibility and release
 readiness must not be inferred from the presence of CI or packaging files.
 
+The ordered [feature roadmap](docs/roadmap.md) includes saved daily/monthly history
+and per-application usage statistics. MVP validation comes first.
+
 Features: graph/mini/vertical layouts, 60-second traffic graph, manual/default-route
 interface selection, binary bytes or decimal bits, session totals/peaks, pause,
 themes/colors/opacity/font scaling, frameless drag/resize, settings, tray/fallback,
@@ -24,15 +27,15 @@ launch NetMeter again to restore interactive input. Statistics remains interacti
 Enable **Always on top** as well when you want the meter to stay above other apps.
 Other platform backends show click-through as unavailable.
 
-The runnable Windows 0.1.1 candidate is
-`dist/NetMeter-0.1.1/bin/netmeter.exe`; ZIP and NSIS installer candidates are in
+The runnable Windows 0.1.2 candidate is
+`dist/NetMeter-0.1.2/bin/netmeter.exe`; ZIP and NSIS installer candidates are in
 `dist/`. They include the Qt runtime. Publication is still gated by the remaining
-validation and dependency audit. The older `dist/NetMeter` folder is preserved. Exit a running older version before launching
+validation and dependency audit. The older `dist/NetMeter` and `dist/NetMeter-0.1.1` folders are preserved. Exit a running older version before launching
 the new build; single-instance activation otherwise shows the existing process.
 
 Linux x86-64 AppImage and Windows packages are also available as private
 [candidate workflow artifacts](https://github.com/sadiq-nayeem/net-meter/actions/runs/43629385756).
-The local Linux candidate is `dist/linux/0.1.1/NetMeter-x86_64.AppImage`, with a SHA256
+The local Linux 0.1.1 candidate is `dist/linux/0.1.1/NetMeter-x86_64.AppImage`, with a SHA256
 file alongside it. Generated packages and local tools are excluded from Git.
 After copying the AppImage to Linux, run `chmod +x NetMeter-x86_64.AppImage` and
 `./NetMeter-x86_64.AppImage`. Ubuntu builds/tests and packaged headless startup

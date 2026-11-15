@@ -32,7 +32,9 @@ MeterWindow::MeterWindow(QWidget* parent) : QWidget(parent) {
     title->setAttribute(Qt::WA_TransparentForMouseEvents);
     title->setObjectName("title");
     menuButton_ = new QToolButton(header_);
-    menuButton_->setText("⋯");
+    // Use the ordinary ellipsis supported by system UI fonts. U+22EF (a math
+    // symbol) triggers an expensive fallback-font search on Windows/Segoe UI.
+    menuButton_->setText("…");
     menuButton_->setToolTip("Meter controls (right-click anywhere)");
     menuButton_->setAccessibleName("Meter controls");
     menuButton_->setAutoRaise(true);

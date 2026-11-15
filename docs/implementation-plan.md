@@ -20,6 +20,11 @@ remain ignored and are unnecessary when using an existing compatible toolchain.
 
 ## Phases and dependencies
 
+The ordered feature list and acceptance criteria live in [roadmap.md](roadmap.md).
+The requested saved daily/monthly statistics and per-application usage are both
+planned, following the MVP acceptance gate. Current work targets the open resource
+measurement/performance item before introducing a history database or collector.
+
 ### Requested follow-up: Windows usability (2026-11-15)
 
 Implemented: recoverable click-through, a full Statistics window, accepted-duration
@@ -41,7 +46,7 @@ and Linux candidate workflow also passes, including packaged Linux headless star
 | 3 Sampling | Complete | core/{RateCalculator,AdapterSelector,SessionTracker,SamplingEngine,TrafficSampler,SampleBuffer} | Deterministic edge cases, suspend-aware boot uptime, worker timer/session tests pass | Real hardware transitions tracked in Phase 6 |
 | 4 Meter UI | Complete | ui/{MeterWindow,TrafficGraph}; storage/Settings | All layouts captured with real data; themes/settings; gap rendering and layout tests pass | Native desktop interaction and DPI matrix beyond 125% remain in Phase 6 |
 | 5 Desktop integration | In progress | ui/{SettingsDialog,TrayController,SingleInstance,StatisticsWindow}; platform desktop integration | Two-process activation, recovery, tray menu signals/fallback pass; autostart implemented | Login startup, native tray/window interaction and Linux compositor tests pending |
-| 6 MVP validation | In progress | tests; scripts/validate-runtime.py; docs/testing.md | Windows CTest, OS comparison and short resource measurements pass/recorded | Linux/hardware/extended runtime pending; working-set target missed |
+| 6 MVP validation | In progress | tests; scripts/validate-runtime.py; docs/testing.md | Windows CTest, OS comparison and short resource measurements pass/recorded | Linux/hardware/extended runtime pending; 0.1.2 short-run meter memory target passes |
 | 7 History | Not started | Future storage/history | SQLite buckets, per-interface epochs, retention/migrations | MVP validation complete |
 | 8 Reports/alerts/stopwatch | Not started | Future reports/alerts | CSV, charts, quota cycles, deduplication, stopwatch tests | History schema and MVP validation |
 | 9 Packaging | In progress | packaging; release workflow | Windows ZIP/NSIS and Linux AppImage generated in CI; packaged Linux startup passes; SHA256/license texts included | Exact dependency/source-provision audit and native desktop acceptance remain publication gates |
@@ -87,10 +92,11 @@ behavior distinct from deterministic and headless validation.
 - Phase 5 implemented with automated proof: acknowledged two-process activation,
   per-user locking, tray controls and fallback. Native inspection timed out at app
   access approval; actual desktop interaction/startup remains to be tested.
-- Phase 6: three CTest suites pass in Windows Debug and Release, 36 Qt Test cases
-  including setup/cleanup, zero failures/skips. OS counters agree within differently
-  bracketed windows. Working set peaks at 85.72 MiB (above 80 MiB); CPU is 0.156%
-  machine capacity / 1.874% one logical processor. Extended runs/profiling pending.
+- Phase 6: five CTest entries cover 51 Qt Test cases on Windows, including native
+  flags, recovery and screen bounds. The 0.1.2 default-meter working set measures
+  44.80–44.94 MiB after fixing expensive font fallback (previous 0.1.1 baseline:
+  91.57–91.59 MiB). Short-run memory acceptance passes on this host; open Statistics,
+  extended runs, native Linux desktops and hardware transitions remain separate.
 - Phase 9: independent Windows candidates built locally; installer not installed.
   Windows and Linux candidate packaging also passes in hosted run 43609472484;
   the AppImage is available under local dist/linux. Tools/runtime are hash-pinned;

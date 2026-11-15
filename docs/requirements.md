@@ -21,8 +21,11 @@ and its context menu provides settings, statistics and exit.
 Autostart is disabled by default. One process per user owns monitoring; subsequent
 launches activate it. Preferences survive restarts; session totals do not.
 
+Planned, in the order specified by [roadmap.md](roadmap.md): saved daily/monthly
+statistics across restarts, then per-application usage with platform-specific
+collectors. Both are explicit requested features; ordinary interface counters
+cannot attribute bandwidth to processes. Implementation follows MVP acceptance.
+
 Release 1.0: SQLite history with retention and aggregation; charts/CSV, throttled
 alerts, billing-cycle quotas, stopwatch and explicit multi-interface policy.
-Release 2.0 candidates: investigate platform-specific process attribution,
-connections, panels/taskbar, forecasting and optional services/remote monitoring.
-Ordinary interface counters cannot attribute bandwidth to processes.
+Later candidates: connections, panels/taskbar, forecasting and optional services.
