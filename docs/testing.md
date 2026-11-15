@@ -28,6 +28,23 @@ local ETW permission skips, plus the two independent application startup checks.
 Current native Windows page capture was inspected using the windows plugin;
 offscreen Windows screenshots have font boxes and are not visual acceptance.
 
+At e0f3af6, CI run 43720033602 passed Windows/MSVC and Ubuntu Debug/Release,
+including mandatory native accounting. The first candidate run 43720035154 built
+and smoke-tested Linux successfully, but its Windows job failed the existing
+native window_input check; the separate Windows matrix passed. That candidate
+workflow did not preserve the failing JUnit details. Added failure-log retention
+for subsequent candidate runs; no test was disabled or silently retried.
+
+Windows local Release passed 11/11 entries in 23.20 seconds. The first deployed
+binary (SHA256 cac1a8da9e7dcbf9f117bb64cdd34c3a03bba4933587c243eb1d3600d0534c29)
+started all five new pages without development Qt paths, created both schema-1
+databases, and passed extracted-ZIP startup/CRC/SHA256 checks. Its default-meter
+working set was 50.38–50.57 MiB, above the previous target. Consequently, inactive
+feature pages are now deferred until Statistics first opens. Enabled saved quota
+or alert rules still initialize immediately. The UI test checks both deferred
+construction and eager background warning delivery. Updated Debug CTest passed
+11/11 in 25.99 seconds; final Release/package/resource results follow below.
+
 ## 0.2.0 saved history — 2026-11-15
 
 The user reports that the Windows build is working and explicitly requests the

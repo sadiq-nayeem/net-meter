@@ -225,6 +225,7 @@ int main(int argc, char* argv[]) {
     const QStringList statisticsViews{"statistics","interfaces","activity","history","applications","reports","quota","alerts","stopwatch"};
     const auto captureView=parser.value("capture-view");
     if (captureRequested && (statisticsViews.contains(captureView) || captureView=="history-monthly")) {
+        features.initialize();
         statistics.historyPage()->setMonthly(captureView == "history-monthly");
         const auto index=captureView=="history-monthly"?3:statisticsViews.indexOf(captureView);
         statistics.selectSection(static_cast<netmeter::StatisticsWindow::Section>(index)); statistics.show();

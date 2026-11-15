@@ -21,7 +21,8 @@ private slots:
         QTemporaryDir dir;QSettings settings(dir.filePath("preferences.ini"),QSettings::IniFormat);
         HistoryService history(dir.filePath("history.sqlite")),apps(dir.filePath("apps.sqlite"));
         StatisticsWindow window;TrayController tray(&window);FeaturePages pages(window,history,apps,settings,tray);
-        auto* nav=window.findChild<QListWidget*>("statisticsNavigation");QVERIFY(nav);QCOMPARE(nav->count(),9);
+        auto* nav=window.findChild<QListWidget*>("statisticsNavigation");QVERIFY(nav);QCOMPARE(nav->count(),4);
+        window.show();QCOMPARE(nav->count(),9); // Normal meter startup defers these pages; first show constructs them.
         for(int n=4;n<9;++n){window.selectSection(static_cast<StatisticsWindow::Section>(n));window.show();QTest::qWait(20);}
         auto* watch=window.findChild<QWidget*>("stopwatchPage");QVERIFY(watch);
         QPushButton* start=nullptr;for(auto* button:watch->findChildren<QPushButton*>())if(button->text()=="Start / Resume")start=button;QVERIFY(start);start->click();

@@ -12,6 +12,7 @@
 #include <QDateEdit>
 #include <QDateTime>
 #include <QDoubleSpinBox>
+#include <QEvent>
 #include <QFileDialog>
 #include <QFormLayout>
 #include <QHeaderView>
@@ -380,9 +381,21 @@ struct FeaturePages::State {
     }
 };
 FeaturePages::FeaturePages(StatisticsWindow& window,HistoryService& history,HistoryService& appsHistory,QSettings& settings,TrayController& tray)
-    :QObject(&window),state_(std::make_unique<State>(*this,window,history,appsHistory,settings,tray)){}
+    :QObject(&window),factory_([this,&window,&history,&appsHistory,&settings,&tray]{return std::make_unique<State>(*this,window,history,appsHistory,settings,tray);}){
+    window.installEventFilter(this);
+    const bool background=settings.value("features/quota/enabled",false).toBool() || settings.value("features/alerts/disconnect",false).toBool();
+    bool thresholds=false;
+    for(const auto* key:{"download","upload","daily","monthly"})thresholds=thresholds || settings.value(QString("features/alerts/")+key,0).toDouble()>0;
+    if(background||thresholds)initialize();
+}
 FeaturePages::~FeaturePages()=default;
-void FeaturePages::receive(const MonitorUpdate& update){state_->receive(update);}
-void FeaturePages::setPaused(bool paused){state_->paused=paused;state_->receive(state_->latest);}
-void FeaturePages::stop(){state_->apps.stop();}
+void FeaturePages::initialize(){
+    if(state_)return;
+    state_=factory_();factory_={};state_->paused=paused_;
+    if(latest_){state_->receive(*latest_);latest_.reset();}
+}
+bool FeaturePages::eventFilter(QObject* watched,QEvent* event){if(event->type()==QEvent::Show)initialize();return QObject::eventFilter(watched,event);}
+void FeaturePages::receive(const MonitorUpdate& update){if(state_)state_->receive(update);else latest_=update;}
+void FeaturePages::setPaused(bool paused){paused_=paused;if(state_){state_->paused=paused;state_->receive(state_->latest);}}
+void FeaturePages::stop(){if(state_)state_->apps.stop();}
 }
